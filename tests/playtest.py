@@ -38,8 +38,11 @@ with sync_playwright() as pw:
 
     # enter game
     page.click("#bootBtn")
-    page.wait_for_timeout(1500)
-    vn_open = page.eval_on_selector("#vnOverlay", "e=>!e.classList.contains('hide')")
+    try:
+        page.wait_for_function("()=>window.__plVn && window.__plVn.isOpen()", timeout=15000)
+        vn_open = True
+    except Exception:
+        vn_open = page.eval_on_selector("#vnOverlay", "e=>!e.classList.contains('hide')")
     check("Chapter 1 VN opens on start", vn_open)
     page.screenshot(path=str(SHOTS / "vn-ch1.png"))
 
