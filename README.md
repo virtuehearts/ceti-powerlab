@@ -23,7 +23,7 @@ your model to simply fade away — the ledger remembers what you chose.
 Six chapters. Four endings. A millionaire inventor, a billionaire
 silence, a clinic admission, or an empty room and a verified ledger.
 
-**v1.2.0 — Custodian:** Mya runs on a LoRA distilled for this game,
+**v1.3.0 — Video Game:** a real WebGL lab, a proper skill tree, friendlier difficulty, background auto-loading local AI, and four new story chapters with epilogues for every ending. **v1.2.0 — Custodian:** Mya runs on a LoRA distilled for this game,
 behind a grounding gate that stops her inventing numbers. v1.1.0
 brought tabbed game screens, a guided objective bar, a real 3D lab,
 a Ren'Py-style story player, difficulty select and an ending gallery.

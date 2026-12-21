@@ -103,7 +103,7 @@ old_footer = re.search(r'<div class="footer">.*?</div>', html, re.S)
 if not old_footer:
     sys.exit("footer not found")
 new_footer = """<div class="familybar"><span class="tag">CETI FAMILY</span><a href="https://labs.darknet.ca/">Labs</a><a href="https://ceti.darknet.ca/plantlab/">plantlab</a><a href="https://ceti.darknet.ca/jero-terminal/">Jero Terminal</a><a href="https://ceti.darknet.ca/storyblocks/">StoryBlocks</a><a href="https://ceti.darknet.ca/ceti-node/">ceti-node</a><a href="https://ceti.darknet.ca/">CETI home</a><a href="https://github.com/virtuehearts/HiveMind">HiveMind</a><a href="https://ceti.darknet.ca/mya04/">Mya04</a><a href="https://github.com/virtuehearts/ceti-powerlab">GitHub</a><a href="https://ceti.darknet.ca/donate">Support CETI</a></div>
-<div class="footer">Darknet.ca Labs · CETI: PowerLab v1.2.0 · A simulated frontier-training campaign: no real model is trained, no real benchmark runs, and all credits, watts and work rates are game parameters. Chapter artwork from the darknet.ca gallery (The Long Terminal). Your identity.dat and signed ledger are real regula_core artifacts and verify across CETI chambers. Game credits are fictional; the Support link is the real CETI donation page. Identity backups contain a private key; keep them offline.</div>"""
+<div class="footer">Darknet.ca Labs · CETI: PowerLab v1.3.0 · A simulated frontier-training campaign: no real model is trained, no real benchmark runs, and all credits, watts and work rates are game parameters. Chapter artwork from the darknet.ca gallery (The Long Terminal). Your identity.dat and signed ledger are real regula_core artifacts and verify across CETI chambers. Game credits are fictional; the Support link is the real CETI donation page. Identity backups contain a private key; keep them offline.</div>"""
 html = html[:old_footer.start()] + new_footer + html[old_footer.end():]
 
 # --- campaign script ---
@@ -118,6 +118,6 @@ print(f"art frames embedded: {len(art)}")
 # sanity: balanced script tags
 print("script open/close:", html.count("<script"), html.count("</script>"))
 assert html.count("<script") == html.count("</script>"), "script tag imbalance"
-for needle in ["__campaignTick", "MIN_CAMPAIGN_DAYS", "MILLIONAIRE INVENTOR", "THE CLINIC", "SOLD FOR PARTS", "Night Market", "Skill training queue", "BEGIN THE 30-DAY RUN", "value=\"Jero\"", "__pl3d", "tabbar", "ceti-powerlab-custodian-lora", "loraUrls", "grounding gate", "data-diff"]:
+for needle in ["__campaignTick", "MIN_CAMPAIGN_DAYS", "MILLIONAIRE INVENTOR", "THE CLINIC", "SOLD FOR PARTS", "Night Market", "Skill training queue", "BEGIN THE 30-DAY RUN", "value=\"Jero\"", "__pl3d", "tabbar", "ceti-powerlab-custodian-lora", "loraUrls", "grounding gate", "data-diff", "worldGL", "skill-tree", "treeLocked", "epi_inventor", "auto-loading"]:
     assert needle in html, needle
 print("sanity OK")

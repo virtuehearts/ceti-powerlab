@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.3.0 — "Video Game" (2026-12-21)
+
+- Real WebGL lab: lit 3D room with a day/night Toronto window
+  (skyline, CN Tower beacon, falling snow), live rack with blinking
+  LEDs and spinning V100 fans, battery charge bar, a monitor showing
+  the training log, and a wireframe training-core hologram whose
+  color and glow follow the pipeline — orbit by dragging, labels
+  projected from 3D. The old 2D renderer remains as fallback
+- Skill tree: six branch chains with connecting lines, level pips,
+  queue badges and specialization highlighting. Training a skill
+  past Lv 2 requires its branch root at Lv 1 — the tree grows in
+  order, and Mya's queue planner walks it correctly
+- Easier game: Casual frontier bar 75, 60-day deadline, half bills,
+  +150 starting credits, 10% less stage work; Normal softened too.
+  Debt grace: Mya queues emergency contract work for a day before
+  selling equipment (Hardcore still sells immediately). Raids need
+  HEAT 60 on Casual. Offline progress caps at 6 days at 65% work
+- Local AI auto-loads in the background when a run starts (WebGPU
+  first, WASM fallback); the rule custodian answers meanwhile.
+  One tap turns it off, and the choice is remembered
+- More story: four new chapters (First Contract, The Quiet Hours,
+  Loss Spike, Eval Eve — 14 total) and a readable epilogue for
+  each of the four endings
+- Game feel: day-change banners, floating reward text, tab
+  transitions, stage-complete particle bursts in the lab, and an
+  optional ambient synth pad
+
 ## v1.2.0 — "Custodian" (2026-12-21)
 
 - Mya now runs on a custodian LoRA distilled for this game:
