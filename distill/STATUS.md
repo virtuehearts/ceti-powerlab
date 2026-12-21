@@ -1,4 +1,4 @@
-# STATUS — PowerLab custodian LoRA (prep complete, launch gated)
+# STATUS — PowerLab custodian LoRA (trained, converted, uploaded, integrated)
 
 Prepared 2026-12-20 ~23:45 EST. **Nothing has been launched.** This
 package is ready for Jero's word on the Kaggle slot.
@@ -97,3 +97,20 @@ from the same STATE block format the dataset teaches, keep the
 scripted rule custodian as fallback, and gate generated lines through
 the same grounding check the training script prints (cited numbers ⊆
 state numbers) before display.
+
+
+## Outcome (2026-12-21)
+
+- Launched 2026-12-20 ~23:50 EST under Jero's authorization. v1 failed
+  on missing unsloth (bootstrap pip install added, matching the Mya04
+  notebooks); v2 trained 537/537 steps to eval_loss 0.090, then crashed
+  in the post-training sample loop (multimodal tokenizer parsed sample
+  text as an image). Adapter survived as checkpoint-537.
+- Converted with convert_lora_to_gguf.py (bridge venv): custodian.gguf,
+  51,131,392 bytes, 192 tensors.
+- Uploaded to https://huggingface.co/virtuehearts/ceti-powerlab-custodian-lora
+  (adapter + GGUF + model card + dataset card) via run_with_hf_token.py
+  (Api-doc loader, env-only; no_proxy override required for httpx).
+- Integrated into PowerLab v1.2.0: wllama worker, dataset-format
+  prompts, grounding gate, stall watchdogs. Watch cron removed after
+  the second-failure rule fired; completion handled in the main thread.
