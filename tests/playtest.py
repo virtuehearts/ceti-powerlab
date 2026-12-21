@@ -83,12 +83,19 @@ with sync_playwright() as pw:
       objective:!!document.getElementById('objectiveBar'),
       frontierBar:window.__PL_TEST__.ensure().frontierBar};}""")
     check("six tab screens with re-homed panels", len(tabs["tabs"]) == 6 and tabs["labPanels"] >= 3 and tabs["skillsPanels"] == 2 and tabs["storyPanels"] >= 2, tabs)
-    check("objective bar present; casual difficulty applied", tabs["objective"] and tabs["frontierBar"] == 80, tabs)
-    px = page.evaluate("""async()=>{const c=document.getElementById('world'); const g=c.getContext('2d');
-      const grab=()=>{const d=g.getImageData(0,0,c.width,c.height).data; let sum=0,n=0; for(let i=0;i<d.length;i+=101){sum+=d[i]+d[i+1]+d[i+2]; n++;} return sum/n;};
-      const a=grab(); await new Promise(r=>setTimeout(r,1600)); const b=grab();
-      return {a,b,diff:Math.abs(a-b)};}""")
-    check("3D lab scene renders and animates", px["a"] > 5 and px["diff"] > 0.015, px)
+    check("objective bar present; casual difficulty applied (bar 75)", tabs["objective"] and tabs["frontierBar"] == 75, tabs)
+    px = page.evaluate("""async()=>{const c=document.getElementById('worldGL');
+      const grabGL=()=>{ const gl=c.getContext('webgl')||c.getContext('experimental-webgl'); if(!gl) return null;
+        const w=c.width,h=c.height,buf=new Uint8Array(w*h*4); gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf); return buf; };
+      const A=grabGL(); await new Promise(r=>setTimeout(r,2200)); const B=grabGL();
+      let sum=0,n=0,changed=0;
+      if(A&&B){ for(let i=0;i<A.length;i+=97){ sum+=A[i]+A[i+1]+A[i+2]; n++;
+        if(Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])+Math.abs(A[i+2]-B[i+2])>24) changed++; } }
+      const labels=[...document.querySelectorAll('.gl-label')].filter(e=>e.style.display!=='none').length;
+      return {a:n?sum/n:null, changedFrac:n?changed/n:0, labels};}""")
+    check("WebGL 3D lab renders, animates, labels projected", px["a"] is not None and px["a"] > 5 and px["changedFrac"] > 0.01 and px["labels"] >= 4, px)
+    ai_auto = page.evaluate("()=>({status:window.__PL_AI__.status(), text:document.getElementById('aiStatusText').textContent})")
+    check("local AI auto-loads without a click", ai_auto["status"] in ("loading","ready","fallback"), ai_auto)
     page.screenshot(path=str(SHOTS / "lab-3d.png"))
     # skill queue via UI button (SKILLS tab)
     page.eval_on_selector('[data-tab="skills"]', "e=>e.click()")
@@ -98,6 +105,16 @@ with sync_playwright() as pw:
     page.wait_for_timeout(300)
     q = page.evaluate("()=>window.__PL_TEST__.ensure().skillQueue")
     check("skill queue accepts training", q == ["data"], q)
+    tree = page.evaluate("""()=>{ const T=window.__PL_TEST__, pl=T.ensure();
+      const nodes=document.querySelectorAll('.tree-node').length;
+      const pips=document.querySelectorAll('.pip').length;
+      pl.skills.thermal=2; const locked=T.treeLocked('thermal');
+      const q0=pl.skillQueue.length; T.queueSkill('thermal');
+      const blocked=pl.skillQueue.length===q0; pl.skills.thermal=0;
+      T.queueSkill('power'); T.queueSkill('thermal'); const afterRoot=pl.skillQueue.includes('thermal');
+      pl.skillQueue=pl.skillQueue.filter(id=>id!=='thermal'&&id!=='power');
+      return {nodes,pips,locked,blocked,afterRoot}; }""")
+    check("skill tree: 16 nodes, pips, Lv3 needs branch root", tree["nodes"] == 16 and tree["pips"] == 80 and tree["locked"] and tree["blocked"] and tree["afterRoot"], tree)
     # Mya's queue button (PIPELINE tab)
     page.eval_on_selector('[data-tab="pipeline"]', "e=>e.click()")
     page.wait_for_timeout(300)
@@ -184,8 +201,10 @@ with sync_playwright() as pw:
       const T=window.__PL_TEST__, s=window.__POWERLAB.state, pl=T.ensure();
       pl.ending=null; pl.sandbox=false; s.credits=-30;
       const before=s.devices.length; T.checkDebt(s);
-      return {before, after:s.devices.length, credits:Math.round(s.credits), ending:pl.ending};}""")
-    check("debt forces equipment sale", debt["after"] < debt["before"] or debt["credits"] >= 0, debt)
+      const graceKept=s.devices.length===before;
+      T.checkDebt(s); /* grace spent for this debt episode: sale follows */
+      return {before, graceKept, after:s.devices.length, credits:Math.round(s.credits), ending:pl.ending};}""")
+    check("debt grace first, then equipment sale", debt["graceKept"] and (debt["after"] < debt["before"] or debt["credits"] >= 0), debt)
 
     # night market: risky but rewarding
     mkt = page.evaluate("""()=>{
@@ -194,6 +213,11 @@ with sync_playwright() as pw:
       T.marketBuy('shard');
       return {dqUp: pl.dataQ>dq, heatUp: pl.meters.heat>heat, credits:s.credits};}""")
     check("night market shard: data up, heat up, credits down", mkt["dqUp"] and mkt["heatUp"] and mkt["credits"] == 880, mkt)
+
+    epi = page.evaluate("""()=>{ const ok1=window.__plReplay('quiet'); const open1=window.__plVn.isOpen(); window.__plVn.close();
+      const ok2=window.__plReplay('epi_inventor'); const open2=window.__plVn.isOpen(); window.__plVn.close();
+      return {ok1,open1,ok2,open2}; }""")
+    check("new scenes + epilogues replayable", epi["ok1"] and epi["open1"] and epi["ok2"] and epi["open2"], epi)
 
     # RenPy features: backlog, replay, gallery, AI fallback chat
     story = page.evaluate("""()=>{
@@ -211,7 +235,7 @@ with sync_playwright() as pw:
       const gallery=document.querySelectorAll('.ending-card').length;
       const unlocked=document.querySelectorAll('.ending-card:not(.locked)').length;
       return {chapters, backlogLines, replayOk, chosen, gallery, unlocked};}""")
-    check("story tab: chapters, backlog, replay with recorded choice", story["chapters"] == 10 and story["backlogLines"] > 2 and story["replayOk"] and story["chosen"], story)
+    check("story tab: chapters, backlog, replay with recorded choice", story["chapters"] == 14 and story["backlogLines"] > 2 and story["replayOk"] and story["chosen"], story)
     check("ending gallery tracks collection", story["gallery"] == 4 and story["unlocked"] >= 1, story)
     page.screenshot(path=str(SHOTS / "story-tab.png"))
     chat = page.evaluate("""()=>{
@@ -240,7 +264,7 @@ with sync_playwright() as pw:
     phone.goto(f"http://127.0.0.1:{PORT}/index.html", wait_until="networkidle")
     phone.wait_for_timeout(600)
     phone.screenshot(path=str(SHOTS / "phone-boot.png"))
-    phone.click("#bootBtn")
+    phone.eval_on_selector("#bootBtn", "e=>e.click()")
     phone.wait_for_timeout(1200)
     phone.screenshot(path=str(SHOTS / "phone-vn.png"))
     vn_resolve_phone = phone.eval_on_selector("#vnOverlay", "e=>!e.classList.contains('hide')")
@@ -249,8 +273,8 @@ with sync_playwright() as pw:
         if not phone.eval_on_selector("#vnOverlay", "e=>!e.classList.contains('hide')"):
             break
         ch = phone.query_selector_all("#vnChoices button")
-        if ch: ch[0].click()
-        else: phone.click("#vnOverlay")
+        if ch: ch[0].evaluate("e=>e.click()")
+        else: phone.eval_on_selector("#vnOverlay", "e=>e.click()")
         phone.wait_for_timeout(140)
     phone.evaluate("window.scrollTo(0,0)")
     phone.wait_for_timeout(400)

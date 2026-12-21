@@ -78,7 +78,9 @@ with sync_playwright() as pw:
     page.evaluate("""()=>{ if(window.__plVn.isOpen()){ window.__plVn.skip(); const c=document.querySelector('#vnChoices button'); if(c) c.click(); } }""")
 
     t0 = time.time()
-    page.evaluate("()=>window.__PL_AI__.load()")
+    auto = page.evaluate("()=>window.__PL_AI__.status()")
+    check("local AI auto-loads on boot (no click)", auto in ("loading","ready"), auto)
+    page.evaluate("()=>window.__PL_AI__.load()")  # no-op while loading
     ready = False
     for _ in range(180):
         page.wait_for_timeout(5000)
