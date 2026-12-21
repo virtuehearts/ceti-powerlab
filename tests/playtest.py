@@ -72,12 +72,32 @@ with sync_playwright() as pw:
     meters = page.evaluate("()=>window.__PL_TEST__.ensure().meters")
     check("choice moved meters (open notebook)", meters["open"] >= 60, meters)
 
-    # skill queue via UI button
+    # v1.1 tabs: six screens, panels re-homed
+    tabs = page.evaluate("""()=>{const out={}; document.querySelectorAll('.tabbar button').forEach(b=>out[b.dataset.tab]=b.textContent.trim());
+      return {tabs:Object.keys(out), labPanels:document.querySelectorAll('#tab-lab .panel').length,
+      skillsPanels:document.querySelectorAll('#tab-skills .panel').length,
+      storyPanels:document.querySelectorAll('#tab-story .panel').length,
+      objective:!!document.getElementById('objectiveBar'),
+      frontierBar:window.__PL_TEST__.ensure().frontierBar};}""")
+    check("six tab screens with re-homed panels", len(tabs["tabs"]) == 6 and tabs["labPanels"] >= 3 and tabs["skillsPanels"] == 2 and tabs["storyPanels"] >= 2, tabs)
+    check("objective bar present; casual difficulty applied", tabs["objective"] and tabs["frontierBar"] == 80, tabs)
+    px = page.evaluate("""async()=>{const c=document.getElementById('world'); const g=c.getContext('2d');
+      const grab=()=>{const d=g.getImageData(0,0,c.width,c.height).data; let sum=0,n=0; for(let i=0;i<d.length;i+=101){sum+=d[i]+d[i+1]+d[i+2]; n++;} return sum/n;};
+      const a=grab(); await new Promise(r=>setTimeout(r,1600)); const b=grab();
+      return {a,b,diff:Math.abs(a-b)};}""")
+    check("3D lab scene renders and animates", px["a"] > 5 and px["diff"] > 0.015, px)
+    page.screenshot(path=str(SHOTS / "lab-3d.png"))
+    # skill queue via UI button (SKILLS tab)
+    page.eval_on_selector('[data-tab="skills"]', "e=>e.click()")
+    page.wait_for_timeout(400)
+    page.screenshot(path=str(SHOTS / "skills-tab.png"))
     page.click('[data-train="data"]')
     page.wait_for_timeout(300)
     q = page.evaluate("()=>window.__PL_TEST__.ensure().skillQueue")
     check("skill queue accepts training", q == ["data"], q)
-    # Mya's queue button
+    # Mya's queue button (PIPELINE tab)
+    page.eval_on_selector('[data-tab="pipeline"]', "e=>e.click()")
+    page.wait_for_timeout(300)
     page.click("#plAutoSuggest")
     page.wait_for_timeout(300)
     q = page.evaluate("()=>window.__PL_TEST__.ensure().skillQueue.length")
@@ -172,6 +192,32 @@ with sync_playwright() as pw:
       return {dqUp: pl.dataQ>dq, heatUp: pl.meters.heat>heat, credits:s.credits};}""")
     check("night market shard: data up, heat up, credits down", mkt["dqUp"] and mkt["heatUp"] and mkt["credits"] == 880, mkt)
 
+    # RenPy features: backlog, replay, gallery, AI fallback chat
+    story = page.evaluate("""()=>{
+      window.__PL_UI__.showTab('story');
+      const pl=window.__PL_TEST__.ensure();
+      const chapters=document.querySelectorAll('.story-ch').length;
+      const backlogLines=document.querySelectorAll('#storyBacklog .bl-line').length;
+      const replayBtn=document.querySelector('[data-replay="ch1"]');
+      let replayOk=false, chosen=false;
+      if(replayBtn){ replayBtn.click();
+        replayOk=!document.getElementById('vnOverlay').classList.contains('hide');
+        window.__plVn.skip();
+        chosen=!!document.querySelector('#vnChoices button.chosen');
+        window.__plVn.close(); }
+      const gallery=document.querySelectorAll('.ending-card').length;
+      const unlocked=document.querySelectorAll('.ending-card:not(.locked)').length;
+      return {chapters, backlogLines, replayOk, chosen, gallery, unlocked};}""")
+    check("story tab: chapters, backlog, replay with recorded choice", story["chapters"] == 10 and story["backlogLines"] > 2 and story["replayOk"] and story["chosen"], story)
+    check("ending gallery tracks collection", story["gallery"] == 4 and story["unlocked"] >= 1, story)
+    page.screenshot(path=str(SHOTS / "story-tab.png"))
+    chat = page.evaluate("""()=>{
+      document.getElementById('aiInput').value='how are our credits and bills?';
+      document.getElementById('aiSend').click();
+      const msgs=[...document.querySelectorAll('#aiLog .ai-msg')].map(e=>e.textContent);
+      return {last:msgs[msgs.length-1]||'', status:window.__PL_AI__.status()};}""")
+    check("Mya chat answers from real state (rule fallback)", "Credits:" in chat["last"], chat)
+
     # offline training: age the departure stamp, run the return logic
     off = page.evaluate("""()=>{
       const T=window.__PL_TEST__, pl=T.ensure();
@@ -206,6 +252,8 @@ with sync_playwright() as pw:
     phone.evaluate("window.scrollTo(0,0)")
     phone.wait_for_timeout(400)
     phone.screenshot(path=str(SHOTS / "phone-game.png"))
+    tabbar_fixed = phone.evaluate("()=>getComputedStyle(document.querySelector('.tabbar')).position==='fixed'")
+    check("phone bottom tab bar", tabbar_fixed)
     overflow = phone.evaluate("()=>document.documentElement.scrollWidth<=window.innerWidth+1")
     check("no horizontal overflow on phone", overflow)
     check("no page errors overall", not errors, errors[:5])
