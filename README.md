@@ -14,7 +14,7 @@ every single day.
 You are Jero. Mya runs the lab with you: she guards her own power
 reserve before she lets your training run eat, queues the contracts
 that pay the bills, plans your skill queue, and seals every decision
-into a signed ledger nobody can quietly edit. Train skills EVE-style
+into a signed ledger nobody can quietly edit. Train skills on a long queue
 while you sleep. Specialize. Survive the long pretrain. And when the
 broker from Bathinda offers you grey data at grey prices, when the
 launch party gets loud, when the frontier lab offers nine figures for
@@ -56,7 +56,7 @@ external requests). Python 3.8+, standard library only.
   credits; daily bills (rent, hydro, internet, food) take them back.
   Go negative and Mya sells your equipment piece by piece. Sell the
   last device and still owe — the run ends with nothing.
-- **EVE-style skills.** 16 skills, levels I–V, exponential training
+- **Long-queue skills.** 16 skills, levels I–V, exponential training
   times, a 10-deep queue, attribute multipliers — and training
   continues while the tab is closed. On Day 8 you specialize: Data
   Alchemist, Training Engineer or Alignment Warden.

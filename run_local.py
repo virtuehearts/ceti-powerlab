@@ -8,7 +8,7 @@ Everything runs locally in one self-contained HTML file:
   * the homelab power simulation (solar, UPS bank, Toronto winter)
   * Mya, the custodian — she guards her power reserve, runs contracts,
     plans your skill queue, and narrates the campaign as a visual novel
-  * the EVE-style skill queue (trains while the tab is closed)
+  * the long skill queue (trains while the tab is closed)
   * the frontier 8B pipeline — 12 stages, 33-day minimum, 6 endings
   * the PlantLab sound engine (analog synth + EMU8000 sample synthesis)
   * the regula_core identity + signed ledger (ceti-node compatible)

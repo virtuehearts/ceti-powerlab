@@ -3,7 +3,7 @@
 PowerLab v0.2 homelab-survival substrate (uploaded prototype).
 Preserves: power sim, hardware market, contracts, regula_core ledger,
 identity.dat cassette, PlantLab/EMU8000 sound engine, Mya portrait.
-Adds: EVE-style skill queue + specialization, 33-day-minimum frontier
+Adds: long-queue skill training + specialization, 33-day-minimum frontier
 8B pipeline, VN chapters, Mya autopilot, 6 endings, gallery art theme.
 """
 import base64, pathlib, re, sys
@@ -34,7 +34,7 @@ art_js = "<script>window.__PL_ART={" + ",".join(f'"{k}":"{v}"' for k, v in art.i
 sub("<title>CETI PowerLab · Homelab Survival</title>",
     "<title>CETI: PowerLab · Frontier 8B from a Home Lab</title><link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E\">")
 sub('<meta name="theme-color" content="#071217">',
-    '<meta name="theme-color" content="#071217"><meta name="description" content="CETI: PowerLab — a 30-day EVE-style training-queue visual novel. Mya runs your Toronto home lab while you train and publish a frontier 8-billion-parameter model. Darknet.ca Labs.">')
+    '<meta name="theme-color" content="#071217"><meta name="description" content="CETI: PowerLab — a 30-day training-queue visual novel. Mya runs your Toronto home lab while you train and publish a frontier 8-billion-parameter model. Darknet.ca Labs.">')
 sub("<h1>CETI <b>PowerLab</b></h1><div>DARKNET.CA LABS / HOMELAB SURVIVAL</div>",
     "<h1>CETI: <b>PowerLab</b></h1><div>DARKNET.CA LABS / FRONTIER 8B · 30-DAY CAMPAIGN</div>")
 
@@ -53,7 +53,7 @@ sub('<button id="stepBtn" title="Advance one simulation hour">+1h</button>',
 # --- boot screen: character creation, default Jero, gallery art ---
 sub('<div class="boot-inner">', '<div class="boot-inner"><img class="bootart" src="' + art["boot"] + '" alt="Mya at the JERO NODE rack — artwork from the darknet.ca gallery">')
 sub('<div class="tag">DARKNET.CA LABS · CETI HOMELAB SURVIVAL</div><h2>PowerLab<span style="color:#abc4cb">.</span></h2><p>Toronto winter. A used mini PC, an edge NPU and a 3 kWh battery. Complete local research, earn upgrades, and keep Mya alive through the winter.</p>',
-    '<div class="tag">DARKNET.CA LABS · A CETI FAMILY CHAMBER</div><h2>CETI: PowerLab<span style="color:#abc4cb">.</span></h2><p>Toronto winter. One home lab, one custodian AI, and thirty days to train and publish a frontier 8-billion-parameter model — no cloud, no rented cluster. Mya runs the lab with you: she guards her own power reserve, queues the contracts, and seals every decision into the ledger. Train skills EVE-style, specialize, survive the long run, and choose how the model leaves.</p>')
+    '<div class="tag">DARKNET.CA LABS · A CETI FAMILY CHAMBER</div><h2>CETI: PowerLab<span style="color:#abc4cb">.</span></h2><p>Toronto winter. One home lab, one custodian AI, and thirty days to train and publish a frontier 8-billion-parameter model — no cloud, no rented cluster. Mya runs the lab with you: she guards her own power reserve, queues the contracts, and seals every decision into the ledger. Train skills on a long queue, specialize, survive the long run, and choose how the model leaves.</p>')
 sub("[READY] Protected Mya NPU + research scheduler",
     "[READY] Protected Mya NPU + research scheduler\n[READY] Frontier 8B pipeline · 12 stages · 33-day minimum\n[READY] Skill queue · trains while you are away")
 sub('<label for="callsign">Your operator callsign</label><input id="callsign" type="text" value="JERO" maxlength="12" autocomplete="off">',
@@ -98,7 +98,7 @@ sub("setRunning:v=>{running=v},addJob,upgrade,startOutage};",
 old_footer = re.search(r'<div class="footer">.*?</div>', html, re.S)
 if not old_footer:
     sys.exit("footer not found")
-new_footer = """<div class="familybar"><span class="tag">CETI FAMILY</span><a href="https://labs.darknet.ca/">Labs</a><a href="https://ceti.darknet.ca/plantlab/">plantlab</a><a href="https://ceti.darknet.ca/jero-terminal/">Jero Terminal</a><a href="https://ceti.darknet.ca/storyblocks/">StoryBlocks</a><a href="https://github.com/virtuehearts/ceti-powerlab">GitHub</a><a href="https://ceti.darknet.ca/donate">Support CETI</a></div>
+new_footer = """<div class="familybar"><span class="tag">CETI FAMILY</span><a href="https://labs.darknet.ca/">Labs</a><a href="https://ceti.darknet.ca/plantlab/">plantlab</a><a href="https://ceti.darknet.ca/jero-terminal/">Jero Terminal</a><a href="https://ceti.darknet.ca/storyblocks/">StoryBlocks</a><a href="https://ceti.darknet.ca/ceti-node/">ceti-node</a><a href="https://ceti.darknet.ca/">CETI home</a><a href="https://github.com/virtuehearts/HiveMind">HiveMind</a><a href="https://ceti.darknet.ca/mya04/">Mya04</a><a href="https://github.com/virtuehearts/ceti-powerlab">GitHub</a><a href="https://ceti.darknet.ca/donate">Support CETI</a></div>
 <div class="footer">Darknet.ca Labs · CETI: PowerLab v1.0 · A simulated frontier-training campaign: no real model is trained, no real benchmark runs, and all credits, watts and work rates are game parameters. Chapter artwork from the darknet.ca gallery (The Long Terminal). Your identity.dat and signed ledger are real regula_core artifacts and verify across CETI chambers. Game credits are fictional; the Support link is the real CETI donation page. Identity backups contain a private key; keep them offline.</div>"""
 html = html[:old_footer.start()] + new_footer + html[old_footer.end():]
 

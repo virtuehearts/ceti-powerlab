@@ -6,7 +6,7 @@ CETI: PowerLab becomes a story-driven 30-day campaign, grafted onto the
 PowerLab v0.2 homelab-survival substrate (power sim, hardware market,
 contracts, regula_core ledger, PlantLab/EMU8000 sound engine preserved).
 
-- EVE-style skill queue: 16 skills, levels I–V, 10-deep queue,
+- Long-queue skill training: 16 skills, levels I–V, 10-deep queue,
   attributes, Day-8 specialization, offline training
 - Frontier 8B pipeline: 12 stages, calendar gates summing to 33 days,
   Day 45 deadline, deterministic eval gauntlet (frontier bar 85)
