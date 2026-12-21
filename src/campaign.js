@@ -1,5 +1,5 @@
 /* CETI: PowerLab — campaign layer.
-   EVE-style skill queue + specialization, a 33-day-minimum frontier 8B
+   long-queue skill training + specialization, a 33-day-minimum frontier 8B
    training pipeline, visual-novel chapters with Mya as custodian, and
    Jero-Terminal-style multiple endings. Grafted onto the PowerLab v0.2
    homelab-survival substrate (power sim, hardware market, contracts,
@@ -12,7 +12,7 @@ var clamp=function(x,a,b){return Math.max(a,Math.min(b,x))};
 var ART=window.__PL_ART||{};
 var MIN_PER_DAY=1440;
 
-/* ---------- skills (EVE-style: I-V, long queue, trains offline) ---------- */
+/* ---------- skills (levels I-V, long queue, trains offline) ---------- */
 var LEVEL_MIN=[0,120,360,1080,2880,7200]; /* minutes: 2h, 6h, 18h, 2d, 5d */
 var ATTRS=['INT','MEM','PER','WIL','CHA'];
 var SKILLS=[
@@ -228,7 +228,7 @@ var SCENES={
    {label:'Synthetic flood — generate volume now',fx:{dataQ:-6,hype:6,rigor:-6},reply:'Volume now, questions later. I have marked the synthetic shards in the ledger.'},
    {label:'Clean-room license — pay credits for provenance',fx:{credits:-30,open:8,dataQ:6},reply:'Provenance sealed. Expensive, and worth it when someone asks.'}]}]}},
  ch3:function(){return{id:'ch3',art:'ch3',lines:[
-  {who:'MYA',text:'Day eight. In EVE terms, capsuleer, it is time to specialize. One path trains 35% faster for the rest of the run. Choose who this lab becomes.'},
+  {who:'MYA',text:'Day eight. Time to specialize, sysop. One path trains 35% faster for the rest of the run. Choose who this lab becomes.'},
   {who:'MYA',text:'Declare a specialization.',choices:[
    {label:'Data Alchemist — corpus is destiny',set:function(){setSpec('data')},reply:'MEM remapped. The corpus will sing.'},
    {label:'Training Engineer — loss curves obey you',set:function(){setSpec('train')},reply:'INT remapped. Bring on the long run.'},
@@ -369,7 +369,7 @@ window.__campaignTick=function(){var s=PL.state,pl=ensure(); if(pl.ending&&!pl.s
  if(s.offlineMinutes>2880&&!pl.ending) triggerEnding('nothing');
 };
 
-/* ---------- offline progression (EVE-style) ---------- */
+/* ---------- offline progression ---------- */
 function applyOffline(){var s=PL.state,pl=ensure();
  var stored=0; try{stored=Number(localStorage.getItem('ceti-powerlab-lastreal')||0)}catch(e){}
  var elapsedMin=(Date.now()-((stored||pl.lastReal)||Date.now()))/60000;
@@ -441,7 +441,7 @@ function renderCampaign(){var s=PL.state,pl=ensure(); if(!$('plStages')) return;
  document.querySelectorAll('[data-train]').forEach(function(b){b.onclick=function(){queueSkill(b.dataset.train)};});
 }
 function queueSkill(id){var pl=ensure(); if(skillLv(id)+queuedLv(id)>=5) return;
- if(pl.skillQueue.length>=10){PL.tty('[QUEUE] Skill queue full (10). EVE rules.'); return;}
+ if(pl.skillQueue.length>=10){PL.tty('[QUEUE] Skill queue full (10). Queue rules.'); return;}
  pl.skillQueue.push(id); PL.event('skill_queued',SKILL_BY_ID[id].name+' queued to level '+(skillLv(id)+queuedLv(id)),{skill:id}); renderCampaign();}
 function myaQueue(){var pl=ensure(); var plan=[];
  if(pl.stage<STAGES.length) plan.push(STAGES[pl.stage].skill);
