@@ -1,0 +1,83 @@
+<!-- CETI: PowerLab campaign panels (injected by build.py) -->
+<section class="campaign-grid" id="campaignGrid">
+  <div class="panel" id="pipelinePanel">
+    <div class="panel-head"><h2>Frontier 8B pipeline</h2><span class="tag" id="plStageTag">STAGE 1 OF 12</span></div>
+    <div class="pl-artwrap"><img id="plArt" alt="Chapter artwork from the darknet.ca gallery"><div class="pl-artcap" id="plArtCap">CHAPTER 1 · FIRST LIGHT</div></div>
+    <div class="pad">
+      <div class="split"><b id="plStageName">Corpus Assembly</b><span class="mono" id="plEta">—</span></div>
+      <p class="small muted" id="plStageDesc"></p>
+      <div class="bar"><i id="plStageBar"></i></div>
+      <div class="split small"><span class="muted" id="plStageWork">0 / 0 work</span><span class="muted" id="plStageGate">calendar gate —</span></div>
+      <div class="mini-stats" style="margin-top:10px">
+        <div class="mini"><span class="tag">Tokens trained</span><b id="plTokens">0</b></div>
+        <div class="mini"><span class="tag">Training loss</span><b id="plLoss">—</b></div>
+        <div class="mini"><span class="tag">Eval score</span><b id="plEval">not run</b></div>
+        <div class="mini"><span class="tag">Publish window</span><b id="plWindow">Day 31+</b></div>
+      </div>
+      <div class="line"></div>
+      <div id="plStages" class="pl-stages"></div>
+      <div class="line"></div>
+      <div class="split"><span class="tag">Mya autopilot</span><span class="small muted" id="plAutoNote">Mya runs the lab with you</span></div>
+      <div class="pl-auto">
+        <button id="plAutoQueue" class="on">Auto-contracts</button>
+        <button id="plAutoProtect" class="on">Protect reserve</button>
+        <button id="plAutoSuggest">Mya's skill queue</button>
+      </div>
+      <p class="small muted">Mya keeps verified contracts flowing for credits, sheds research load before her reserve is threatened, and can plan your training queue. Her help grows with the Custodian Bond skill.</p>
+    </div>
+  </div>
+  <div class="panel" id="skillPanel">
+    <div class="panel-head"><h2>Skill training queue</h2><span class="tag" id="plSkillTag">EVE-STYLE · TRAINS OFFLINE</span></div>
+    <div class="pad">
+      <div class="split"><span class="tag">Specialization</span><b id="plSpec">Undeclared — Day 8</b></div>
+      <div class="pl-attrs" id="plAttrs"></div>
+      <div class="line"></div>
+      <div class="tag">Training now</div>
+      <div id="plTraining" class="pl-training"><span class="muted small">Queue empty. Pick a skill below — training continues while the tab is closed.</span></div>
+      <div class="line"></div>
+      <div id="plSkills" class="pl-skills"></div>
+    </div>
+  </div>
+</section>
+<section class="panel wide" id="marketPanel" style="display:none">
+  <div class="panel-head"><h2>Night Market · via Bathinda</h2><span class="tag" id="plHeat">HEAT 0</span></div>
+  <div class="pad upgrade-grid">
+    <div class="upgrade"><h3>Grey Data Shard</h3><p>+8 data quality. Provenance: a shrug. HEAT +12.</p><button data-market="shard">120 credits</button></div>
+    <div class="upgrade"><h3>Leaked Eval Set</h3><p>See the gauntlet early: +88 quality shard. RIGOR −8, HEAT +20, SCANDAL +8.</p><button data-market="evalset">200 credits</button></div>
+    <div class="upgrade"><h3>Unlicensed Compute Burst</h3><p>+800 stage work tonight. HEAT +15.</p><button data-market="burst">150 credits</button></div>
+    <div class="upgrade"><h3>Broker's GPU</h3><p>A V100-class card, paperwork included-ish. HEAT +25.</p><button data-market="gpu">400 credits</button></div>
+  </div>
+  <div class="pad" style="padding-top:0"><p class="small muted">Fictional in-game market. Risky, rewarding, and sealed into the ledger like everything else. At HEAT 50+, customs raids roll dice: fines and scandal. Mya disapproves on the record.</p></div>
+</section>
+<section class="panel wide" id="metersPanel">
+  <div class="panel-head"><h2>Lab character</h2><span class="tag">CHOICES MOVE THESE · ENDINGS READ THEM</span></div>
+  <div class="pad pl-meters" id="plMeters"></div>
+</section>
+<div id="vnOverlay" class="vn-overlay hide" role="dialog" aria-modal="true" aria-label="Story scene">
+  <div class="vn-stage">
+    <img id="vnArt" alt="Scene artwork">
+    <div class="vn-shade"></div>
+    <div class="vn-box">
+      <div class="vn-name" id="vnName">MYA</div>
+      <p id="vnText"></p>
+      <div id="vnChoices" class="vn-choices"></div>
+      <div class="vn-hint" id="vnHint">Tap to continue</div>
+    </div>
+  </div>
+</div>
+<div id="endOverlay" class="vn-overlay hide" role="dialog" aria-modal="true" aria-label="Ending">
+  <div class="vn-stage">
+    <img id="endArt" alt="Ending artwork">
+    <div class="vn-shade"></div>
+    <div class="vn-box end-box">
+      <div class="tag" id="endKicker">ENDING</div>
+      <h2 id="endTitle"></h2>
+      <p id="endText"></p>
+      <div id="endStats" class="end-stats"></div>
+      <div class="vn-choices">
+        <button id="endSandbox">Keep running the lab (sandbox)</button>
+        <button id="endNew">New campaign</button>
+      </div>
+    </div>
+  </div>
+</div>
