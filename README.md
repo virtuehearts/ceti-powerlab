@@ -23,10 +23,10 @@ your model to simply fade away — the ledger remembers what you chose.
 Six chapters. Four endings. A millionaire inventor, a billionaire
 silence, a clinic admission, or an empty room and a verified ledger.
 
-**v1.1.0 — Playable:** tabbed game screens with a guided objective
-bar, a real 3D lab you can orbit, a Ren'Py-style story player with
-backlog and chapter replay, difficulty select, an ending gallery —
-and Mya run by a local AI model in your browser.
+**v1.2.0 — Custodian:** Mya runs on a LoRA distilled for this game,
+behind a grounding gate that stops her inventing numbers. v1.1.0
+brought tabbed game screens, a guided objective bar, a real 3D lab,
+a Ren'Py-style story player, difficulty select and an ending gallery.
 
 - Play it live: https://ceti.darknet.ca/powerlab/
 - Part of the CETI project: https://ceti.darknet.ca/ · https://labs.darknet.ca/
@@ -81,13 +81,17 @@ three-step coach; Casual difficulty is the default.
   protects her reserve and plans your training. Her visual-novel
   chapters open on Days 1/4/8/12/15/19/22/26/27: the Bathinda broker,
   the loss spike, the launch party, the fade-away buyout.
-- **Mya is run by a local AI.** Enable Local AI in the STORY tab and
-  Qwen3.5-0.8B loads in your browser (WebGPU, WASM fallback; ~0.5 GB
-  one-time download, cached). She writes daily briefs, answers chat
-  from live game state, and proposes autopilot actions — every action
-  passes deterministic guardrails first, and a rule custodian keeps
-  the game fully playable with no model at all. A custodian LoRA
-  distilled for this game is training on Kaggle.
+- **Mya is run by a local AI — a custodian LoRA distilled for this
+  game.** Enable Local AI in the STORY tab and Qwen3.5-0.8B plus the
+  PowerLab custodian LoRA ([Hugging Face](https://huggingface.co/virtuehearts/ceti-powerlab-custodian-lora),
+  3,000 grounded distillation rows, eval_loss 0.090) load in your
+  browser via wllama (WebGPU, WASM CPU fallback; ~0.6 GB one-time
+  download). She writes daily briefs, answers chat from live game
+  state, and proposes autopilot actions. Two safety layers ride
+  along: deterministic guardrails validate every action, and a
+  grounding gate rejects any reply citing numbers that are not in
+  the game state. A rule custodian keeps the game fully playable
+  with no model at all.
 - **The Night Market.** Grey data, leaked eval sets, unlicensed
   compute: risky, rewarding, and sealed into the ledger. HEAT rises
   with every deal; at 50+ the raids roll dice.

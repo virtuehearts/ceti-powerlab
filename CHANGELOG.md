@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.2.0 — "Custodian" (2026-12-21)
+
+- Mya now runs on a custodian LoRA distilled for this game:
+  Qwen3.5-0.8B + `virtuehearts/ceti-powerlab-custodian-lora`
+  (3,000 grounded distillation rows, Kaggle QLoRA, eval_loss 0.090),
+  loaded in-browser via wllama (WebGPU with WASM CPU fallback,
+  no-cache blob fallback on storage-full devices)
+- Prompts match the distillation format exactly (STATE block + TASK),
+  built from live sim state every call
+- Grounding gate: any reply citing numbers absent from the STATE
+  block is regenerated once at lower temperature, then replaced by
+  the rule custodian — Mya cannot invent figures
+- Engine watchdogs: load and generation raced against stall timers
+  (token-inactivity, not total time), stalled engines recycle, and
+  the engine proactively refreshes every 25 generations
+- The rule custodian still covers devices where the model cannot
+  load; the game remains fully playable offline
+
 ## v1.1.0 — "Playable" (2026-12-20)
 
 - Tabbed game screens like Jero Terminal: LAB / SKILLS / PIPELINE /
