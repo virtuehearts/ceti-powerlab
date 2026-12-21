@@ -136,3 +136,37 @@ patient cat). Artwork produced with a custom model via MGPU.
   deadline Day 50, bills ×0.7, +60 starting credits), toasts and
   synth SFX, stage celebrations, a while-you-were-away summary, and
   an ending gallery collecting all four endings across runs.
+
+
+## v1.3 — the video-game pass
+
+Player feedback drove this release: the lab needed to be a real 3D
+scene, the skills needed to read as a tree, and the game needed to
+be kinder.
+
+- **WebGL lab** (`src/ui.js`, raw WebGL1, no libraries): lambert-lit
+  room with a core point light, fog, and canvas-texture window and
+  monitor. The window sky redraws with the game clock (stars, moon,
+  snow, CN Tower beacon); the monitor scrolls a training log with a
+  live loss curve. Mya is a camera-facing billboard; the training
+  core is a wireframe icosahedron with orbiting rings and rising
+  token particles, colored per pipeline stage. Labels are HTML
+  projected from 3D positions. If WebGL is unavailable the v1.1 2D
+  renderer takes over unchanged.
+- **Skill tree**: six branch chains (POWER ops→power→thermal, DATA
+  data→synth, TRAINING pretrain→ckpt→distill, ALIGNMENT
+  sft→dpo→redteam, RELEASE bench→quant→release, CUSTODIAN
+  bond→sched). Levels show as pips; Lv 3+ requires the branch root
+  at Lv 1. Mya's queue planner prepends predecessor chains.
+- **Easier**: Casual bar 75 / deadline 60 / bills ×0.5 / +150
+  credits / work ×0.9 / raid at HEAT 60 (35%); Normal 82 / 50 /
+  ×0.85 / +40 / HEAT 55; Hardcore unchanged. Debt grace: one day of
+  emergency contract work before any forced sale (not Hardcore).
+  Offline cap 6 days at 65% stage work.
+- **Auto-load AI**: the custodian model starts loading in the
+  background at run start (WebGPU preferred); opting out persists.
+- **Story**: chapters First Contract (d6), The Quiet Hours (d10),
+  Loss Spike (d17), Eval Eve (d24); epilogue scenes for all four
+  endings, replayable from the ending card.
+- **Feel**: day banners, floating rewards, tab transitions, core
+  particle bursts on stage completion, optional ambient pad.
