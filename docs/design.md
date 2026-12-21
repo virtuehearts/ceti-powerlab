@@ -104,3 +104,35 @@ Support link is the real CETI donation page.
 Chapter and ending artwork comes from *The Long Terminal*, the
 darknet.ca gallery (pixel-art Mya, hexagon circuit light, one very
 patient cat). Artwork produced with a custom model via MGPU.
+
+## v1.1 — game feel and local AI
+
+- **Screens, not scroll.** Six tabs (LAB / SKILLS / PIPELINE / MARKET /
+  STORY / LEDGER) re-home every panel; phones get a bottom tab bar.
+  Mya's objective bar always names the next move with a one-tap
+  action; tab badges flag an empty skill queue, an affordable GPU,
+  and waiting story scenes.
+- **The 3D lab** is a software renderer (painter's algorithm, no
+  libraries): orbitable camera, Toronto window with snow, CN Tower
+  and day/night sky, rack units with blinking LEDs and spinning V100
+  fans, battery charge, solar flow lines, contract crates, a
+  training-core hologram whose glow tracks pipeline rate, Mya as a
+  billboard, and the cat. Outages dim the room to emergency red.
+- **Ren'Py story player:** full-screen chapter art, Mya sprite,
+  namebox dialogue, centered choice menus, backlog, Auto, Skip, and
+  chapter replay with recorded choices highlighted.
+- **Local AI custodian.** Qwen3.5-0.8B in a Web Worker (transformers.js,
+  WebGPU q4 with WASM q8 fallback — the plantlab pattern). The model
+  writes daily briefs, answers chat from a live state snapshot, and
+  proposes one autopilot action at a time from a fixed token list;
+  deterministic guardrails validate credits/reserve/queue state
+  before anything applies, and every AI action seals into the ledger
+  as `ai_decision`. No model: the rule custodian answers from the
+  same state with real numbers. A custodian LoRA (3,000 grounded
+  distillation rows, Unsloth QLoRA on Kaggle) is training to replace
+  the base model's voice; integration swaps the worker to wllama with
+  the LoRA beside the base GGUF, keeping the same guardrails.
+- **Casual-first:** Casual difficulty default (frontier bar 80,
+  deadline Day 50, bills ×0.7, +60 starting credits), toasts and
+  synth SFX, stage celebrations, a while-you-were-away summary, and
+  an ending gallery collecting all four endings across runs.
