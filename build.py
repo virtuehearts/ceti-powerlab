@@ -90,7 +90,7 @@ sub("setText('myaLine',advice());setText('nextStep',inspectTexts[selected]());",
 
 # --- frame loop hook: campaign tick ---
 sub("if(t-drawAt>45){drawAt=t;worldFrame(t)}",
-    "if(t-drawAt>45){drawAt=t;if(window.__pl3d)__pl3d(t);else worldFrame(t)}")
+    "if(t-drawAt>16){drawAt=t;if(window.__pl3d)__pl3d(t);else worldFrame(t)}")
 sub("while(acc>=625&&count++<8){acc-=625;tick()}",
     "while(acc>=625&&count++<8){acc-=625;tick();if(window.__campaignTick)__campaignTick();}")
 
@@ -103,7 +103,7 @@ old_footer = re.search(r'<div class="footer">.*?</div>', html, re.S)
 if not old_footer:
     sys.exit("footer not found")
 new_footer = """<div class="familybar"><span class="tag">CETI FAMILY</span><a href="https://labs.darknet.ca/">Labs</a><a href="https://ceti.darknet.ca/plantlab/">plantlab</a><a href="https://ceti.darknet.ca/jero-terminal/">Jero Terminal</a><a href="https://ceti.darknet.ca/storyblocks/">StoryBlocks</a><a href="https://ceti.darknet.ca/ceti-node/">ceti-node</a><a href="https://ceti.darknet.ca/">CETI home</a><a href="https://github.com/virtuehearts/HiveMind">HiveMind</a><a href="https://ceti.darknet.ca/mya04/">Mya04</a><a href="https://github.com/virtuehearts/ceti-powerlab">GitHub</a><a href="https://ceti.darknet.ca/donate">Support CETI</a></div>
-<div class="footer">Darknet.ca Labs · CETI: PowerLab v1.3.0 · A simulated frontier-training campaign: no real model is trained, no real benchmark runs, and all credits, watts and work rates are game parameters. Chapter artwork from the darknet.ca gallery (The Long Terminal). Your identity.dat and signed ledger are real regula_core artifacts and verify across CETI chambers. Game credits are fictional; the Support link is the real CETI donation page. Identity backups contain a private key; keep them offline.</div>"""
+<div class="footer">Darknet.ca Labs · CETI: PowerLab v1.4.0 · A simulated frontier-training campaign: no real model is trained, no real benchmark runs, and all credits, watts and work rates are game parameters. Chapter artwork from the darknet.ca gallery (The Long Terminal). Your identity.dat and signed ledger are real regula_core artifacts and verify across CETI chambers. Game credits are fictional; the Support link is the real CETI donation page. Identity backups contain a private key; keep them offline.</div>"""
 html = html[:old_footer.start()] + new_footer + html[old_footer.end():]
 
 # --- campaign script ---

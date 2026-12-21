@@ -3,13 +3,14 @@
 Proves: boot/VN flow, skill queue, 33-day calendar floor, full campaign
 to an ending, ending matrix, ledger verify, offline training, phone UI.
 """
-import json, pathlib, subprocess, sys, time
+import json, os, pathlib, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "docs" / "screenshots"
 SHOTS.mkdir(parents=True, exist_ok=True)
 PORT = 8907
-CHROME = str(pathlib.Path.home() / ".cache/ms-playwright/chromium-1248/chrome-linux64/chrome")
+DEFAULT_CHROME = pathlib.Path.home() / ".cache/ms-playwright/chromium-1248/chrome-linux64/chrome"
+CHROME = os.environ.get("POWERLAB_CHROME") or (str(DEFAULT_CHROME) if DEFAULT_CHROME.exists() else None)
 
 server = subprocess.Popen(
     [sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
@@ -97,6 +98,32 @@ with sync_playwright() as pw:
     ai_auto = page.evaluate("()=>({status:window.__PL_AI__.status(), text:document.getElementById('aiStatusText').textContent})")
     check("local AI auto-loads without a click", ai_auto["status"] in ("loading","ready","fallback"), ai_auto)
     page.screenshot(path=str(SHOTS / "lab-3d.png"))
+    # v1.4: the viewport is directly inspectable, and its HUD uses live game state.
+    # Run with the local AI disabled here to isolate rendering from model downloads.
+    page.click('[data-tab="story"]')
+    if page.evaluate("()=>['ready','loading'].includes(window.__PL_AI__.status())"):
+        page.click('#aiLoadBtn')
+    page.click('[data-tab="lab"]')
+    camera = page.evaluate("""()=>{const V=window.__plLabView;
+      const s=window.__POWERLAB.state, v=V.camera();
+      document.querySelector('[data-camera="rack"]').click();
+      return {before:v, after:V.camera(), live:V.live(), meshes:V.meshCount(),
+        selected:document.querySelector('[data-camera="rack"]').getAttribute('aria-pressed'),
+        devices:s.devices.length, workers:document.querySelector('#glWorkers').textContent};}""")
+    check("Winter Workshop: live camera controls and rack HUD",
+          camera["live"] and camera["after"] == "rack" and camera["selected"] == "true"
+          and camera["meshes"] >= 5 and camera["workers"].endswith("/ " + str(camera["devices"])), camera)
+    page.wait_for_timeout(1600)
+    page.screenshot(path=str(SHOTS / "lab-rack-closeup.png"))
+    page.click('[data-camera="power"]')
+    page.wait_for_timeout(1200)
+    page.screenshot(path=str(SHOTS / "lab-power-closeup.png"))
+    page.select_option('#glQuality', 'eco')
+    check("graphics quality preference persisted",
+          page.evaluate("()=>window.__plLabView.quality()==='eco'&&localStorage.getItem('ceti-powerlab-render')==='eco'"))
+    page.select_option('#glQuality', 'auto')
+    page.click('[data-camera="overview"]')
+    page.wait_for_timeout(1100)
     # skill queue via UI button (SKILLS tab)
     page.eval_on_selector('[data-tab="skills"]', "e=>e.click()")
     page.wait_for_timeout(400)
