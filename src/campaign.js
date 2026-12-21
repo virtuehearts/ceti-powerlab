@@ -75,7 +75,7 @@ function freshPl(){return{
  meters:{rigor:40,open:50,hype:20,auto:50,bond:30,control:10,heat:0,scandal:0},
  hosted:false,scenesDone:{},ending:null,modelName:'CETI-8B',published:false,
  lastDay:1,lastReal:Date.now(),pendingBrief:null,incidents:0,checkpoints:0,
- autopilot:{queue:true,protect:true},tokens:0,loss:9.8,sandbox:false,delayDays:0,market:false,debtDays:0,billsPaid:0,buyout:false,frontierBar:85
+ autopilot:{queue:true,protect:true},tokens:0,loss:9.8,sandbox:false,delayDays:0,market:false,debtDays:0,billsPaid:0,buyout:false,frontierBar:85,backlog:[],choicesMade:{},coach:0
 }}
 function ensure(){var s=PL.state; if(!s.pl||typeof s.pl!=='object') s.pl=freshPl();
  var d=freshPl(); for(var k in d){ if(s.pl[k]===undefined) s.pl[k]=d[k]; }
@@ -143,7 +143,7 @@ function checkDebt(s){var pl=ensure(); if(pl.ending) return;
   if(s.credits<0&&!s.devices.length){ triggerEnding('nothing'); }
  } else pl.debtDays=0;}
 function dailyBills(s){var pl=ensure();
- var bills=12+s.devices.length*2+Math.round(s.capacity*0.4);
+ var bills=Math.round((12+s.devices.length*2+Math.round(s.capacity*0.4))*(pl.billsMult||1));
  s.credits-=bills; pl.billsPaid+=bills;
  PL.event('bills','Daily bills settled · -'+bills+' credits (rent, hydro, internet, food)',{bills:bills});
  pl.meters.heat=clamp(pl.meters.heat-2,0,100);
@@ -169,25 +169,36 @@ function marketBuy(kind){var s=PL.state,pl=ensure(); if(!pl.market||pl.ending) r
  renderCampaign();}
 
 /* ---------- visual novel engine ---------- */
-var vn={open:false,scene:null,line:0,typing:null,full:''};
-function vnShow(scene){ if(vn.open) return; vn.open=true; vn.scene=scene; vn.line=0;
+var vn={open:false,scene:null,line:0,typing:null,full:'',replay:false,auto:false,autoTimer:null};
+function logBacklog(who,text,choice){var pl=ensure(); pl.backlog=pl.backlog||[];
+ pl.backlog.push({who:who,text:text,choice:!!choice,day:dayOf(PL.state)});
+ if(pl.backlog.length>240) pl.backlog.splice(0,pl.backlog.length-240);}
+function vnShow(scene,opts){ if(vn.open) return; vn.open=true; vn.scene=scene; vn.line=0;
+ vn.replay=!!(opts&&opts.replay);
  $('vnOverlay').classList.remove('hide');
  $('vnArt').src=ART[scene.art]||ART.boot||'';
+ var sp=$('vnSprite'); if(sp){var bootImg=document.querySelector('.boot-inner>img[alt="Mya"]'); if(bootImg) sp.src=bootImg.src;}
+ if(!vn.replay) logBacklog('—','Chapter scene · Day '+dayOf(PL.state),false);
  vnLine(); }
 function vnLine(){var sc=vn.scene; if(!sc) return;
  var L=sc.lines[vn.line];
  $('vnName').textContent=L.who||'MYA';
+ $('vnName').dataset.who=(L.who||'MYA').toUpperCase();
+ if(!vn.replay&&L.text) logBacklog(L.who||'MYA',L.text,false);
+ var sp=$('vnSprite'); if(sp){sp.classList.remove('pop'); void sp.offsetWidth; sp.classList.add('pop');}
  $('vnChoices').replaceChildren();
  if(L.choices){ $('vnText').textContent=L.text; $('vnHint').textContent='Choose — the ledger remembers';
-  L.choices.forEach(function(c){ if(c.when&&!c.when()) return;
+  L.choices.forEach(function(c){ if(c.when&&!c.when()&&!vn.replay) return;
    var b=document.createElement('button'); b.textContent=c.label;
+   if(vn.replay){ b.disabled=true; if(ensure().choicesMade[sc.id]===c.label) b.classList.add('chosen'); $('vnChoices').append(b); return; }
    b.onclick=function(ev){ev.stopPropagation(); applyFx(c.fx); if(c.set) c.set();
+    ensure().choicesMade[sc.id]=c.label; logBacklog(PL.state.name,c.label,true);
     PL.event('vn_choice',sc.id+': '+c.label,{scene:sc.id,choice:c.label});
     if(c.reply){ sc.lines.splice(vn.line+1,0,{who:'MYA',text:c.reply}); }
     vn.line++; vnLine(); renderCampaign(); };
    $('vnChoices').append(b); });
   return; }
- if(L.input){ $('vnText').textContent=L.text; $('vnHint').textContent='';
+ if(L.input){ $('vnText').textContent=L.text; $('vnHint').textContent=vn.replay?'Replay':''; if(vn.replay){ typeText(L.text+'  (You named it: '+ensure().modelName+')'); return; }
   var inp=document.createElement('input'); inp.value=ensure().modelName; inp.maxLength=24; inp.setAttribute('aria-label','Model name');
   var b=document.createElement('button'); b.textContent='Seal this name into the ledger';
   b.onclick=function(ev){ev.stopPropagation(); var v=inp.value.trim().slice(0,24)||'CETI-8B'; ensure().modelName=v;
@@ -203,7 +214,18 @@ function vnAdvance(){var sc=vn.scene; if(!sc) return;
  vn.line++;
  if(vn.line>=sc.lines.length){ vnClose(); if(sc.onDone) sc.onDone(); return; }
  vnLine(); }
-function vnClose(){vn.open=false; vn.scene=null; $('vnOverlay').classList.add('hide');}
+function vnClose(){vn.open=false; vn.scene=null; vn.auto=false; clearInterval(vn.autoTimer); $('vnOverlay').classList.add('hide');}
+function vnSkip(){ if(!vn.open) return; var sc=vn.scene;
+ for(var i=0;i<60;i++){ var L=sc.lines[vn.line]; if(!L) break;
+  if(L.choices||L.input) break;
+  vn.line++; if(vn.line>=sc.lines.length){ vnClose(); if(sc.onDone) sc.onDone(); return; } }
+ vnLine(); }
+function vnAutoToggle(){ vn.auto=!vn.auto; clearInterval(vn.autoTimer);
+ if(vn.auto){ vn.autoTimer=setInterval(function(){ if(!vn.open){clearInterval(vn.autoTimer);return;}
+   var L=vn.scene&&vn.scene.lines[vn.line]; if(L&&!L.choices&&!L.input) vnAdvance(); },2400); }
+ return vn.auto; }
+window.__plReplay=function(id){ var make=SCENES[id]; if(!make) return false; vnShow(make(),{replay:true}); return true; };
+window.__plVn={skip:vnSkip,auto:vnAutoToggle,advance:vnAdvance,close:vnClose,isOpen:function(){return vn.open}};
 function applyFx(fx){if(!fx) return; var pl=ensure();
  for(var k in fx){ if(k==='dataQ') pl.dataQ=clamp(pl.dataQ+fx[k],0,100);
   else if(k==='credits') PL.state.credits+=fx[k];
@@ -297,6 +319,7 @@ function finishPublish(release){var pl=ensure(); pl.published=true;
  triggerEnding(evaluateEnding(PL.state,release));}
 function triggerEnding(id){var pl=ensure(); if(pl.ending) return; pl.ending=id; vnClose();
  var e=ENDINGS[id]; PL.event('ending','Ending reached: '+e.title,{ending:id,model:pl.modelName,eval:pl.evalScore});
+ try{var coll=JSON.parse(localStorage.getItem('ceti-powerlab-endings')||'{}'); coll[id]={eval:pl.evalScore,day:dayOf(PL.state),model:pl.modelName,date:new Date().toISOString().slice(0,10)}; localStorage.setItem('ceti-powerlab-endings',JSON.stringify(coll));}catch(err){}
  $('endArt').src=ART[e.art]||ART.boot||''; $('endKicker').textContent=e.kicker;
  $('endTitle').textContent=e.title; $('endText').textContent=e.text;
  var s=PL.state;
@@ -317,7 +340,7 @@ window.__plNext=function(){var s=PL.state,pl=ensure();
  if(pl.stage>=STAGES.length) return 'Publish window open · choose the release in the story scene';
  var st=STAGES[pl.stage];
  var need=st.skill,lv=skillLv(need);
- return 'Next: '+st.name+' · '+SKILL_BY_ID[need].name+' Lv '+lv+' helps · deadline Day '+DEADLINE_DAY;};
+ return 'Next: '+st.name+' · '+SKILL_BY_ID[need].name+' Lv '+lv+' helps · deadline Day '+(pl.deadline||DEADLINE_DAY);};
 
 /* ---------- per-tick campaign simulation ---------- */
 function completeStage(s){var pl=ensure(),idx=pl.stage,st=STAGES[idx];
@@ -326,13 +349,16 @@ function completeStage(s){var pl=ensure(),idx=pl.stage,st=STAGES[idx];
  if(st.id==='eval') pl.evalScore=computeEval(s);
  pl.stage++; pl.stageWork=0; pl.stageStart=s.minute; pl.stageCredit=0; pl.checkpoints++;
  PL.event('stage_complete',st.name+' complete · quality '+q+(st.id==='eval'?' · EVAL '+pl.evalScore+'/100':''),{stage:st.id,quality:q,eval:pl.evalScore});
+ if(window.__plCelebrate) __plCelebrate('stage',st.name+' complete · quality '+q+(st.id==='eval'?' · EVAL '+pl.evalScore+'/100':''));
  if(pl.stage>=STAGES.length){ sceneOnce('publish',1,SCENES.publish); }
  renderCampaign();}
 function trainTick(s){var pl=ensure(); if(!pl.skillQueue.length) return;
  var id=pl.skillQueue[0],target=skillLv(id)+1; if(target>5){pl.skillQueue.shift(); pl.skillProgress=0; return;}
  pl.skillProgress+=5*trainMult(id);
  if(pl.skillProgress>=LEVEL_MIN[target]){ pl.skills[id]=target; pl.skillQueue.shift(); pl.skillProgress=0;
-  PL.event('skill_trained',SKILL_BY_ID[id].name+' trained to level '+target,{skill:id,level:target}); renderCampaign(); }}
+  PL.event('skill_trained',SKILL_BY_ID[id].name+' trained to level '+target,{skill:id,level:target});
+  if(window.__plCelebrate) __plCelebrate('skill',SKILL_BY_ID[id].name+' → Lv '+target);
+  renderCampaign(); }}
 function autopilotTick(s){var pl=ensure(); if(!s.online) return;
  if(pl.autopilot.protect&&PL.runtime<s.reserve&&s.mode!=='eco'&&skillLv('bond')>=0){
   PL.setMode('eco'); PL.tty('[MYA] Reserve threatened — I shed research load to SURVIVAL. The model can wait; I cannot.'); }
@@ -353,7 +379,7 @@ window.__campaignTick=function(){var s=PL.state,pl=ensure(); if(pl.ending&&!pl.s
   if(!s.online) pl.meters.control=clamp(pl.meters.control+3,0,100);
   dailyBills(s);
   PL.event('daily_brief','Day '+d+' brief · '+(pl.stage<STAGES.length?STAGES[pl.stage].name:'publish window')+' · credits '+Math.round(s.credits)+' · Mya uptime '+PL.runtime.toFixed(1)+'h reserve',{day:d});
-  if(d>DEADLINE_DAY&&!pl.published&&!pl.ending){ triggerEnding(evaluateEnding(s,'timeout')); }
+  if(d>(pl.deadline||DEADLINE_DAY)&&!pl.published&&!pl.ending){ triggerEnding(evaluateEnding(s,'timeout')); }
  }
  if(pl.stage>=STAGES.length&&!pl.ending) sceneOnce('publish',1,SCENES.publish);
  if(!pl.ending){
@@ -383,6 +409,7 @@ function applyOffline(){var s=PL.state,pl=ensure();
  if(pl.stage<STAGES.length){ pl.stageCredit+=Math.min(elapsedMin*8,4*MIN_PER_DAY);
   pl.stageWork+=stageRate(s)*(Math.min(elapsedMin*8,4*MIN_PER_DAY)/60)*0.5; }
  pl.pendingBrief='While you were away I kept the queue training'+(trained.length?': '+trained.join(', '):'')+'. The pipeline held its calendar gates. Welcome back, '+s.name+'.';
+ pl.awaySummary={trained:trained,stage:pl.stage<STAGES.length?STAGES[pl.stage].name:'Publish window',day:dayOf(s),credits:Math.round(s.credits)};
  PL.event('offline_progress','Offline training credited · '+(trained.join(', ')||'queue advanced'),{trained:trained.join(',')});
  pl.lastReal=Date.now(); }
 
@@ -412,7 +439,7 @@ function renderCampaign(){var s=PL.state,pl=ensure(); if(!$('plStages')) return;
  $('plTokens').textContent=pl.tokens>=1e9?(pl.tokens/1e9).toFixed(2)+'B':Math.round(pl.tokens/1e6)+'M';
  $('plLoss').textContent=pl.stage>=3?pl.loss.toFixed(2):'—';
  $('plEval').textContent=pl.evalScore==null?'not run':pl.evalScore+' / 100';
- $('plWindow').textContent='Day '+(MIN_CAMPAIGN_DAYS+1)+'+ · deadline '+DEADLINE_DAY;
+ $('plWindow').textContent='Day '+(MIN_CAMPAIGN_DAYS+1)+'+ · deadline '+(pl.deadline||DEADLINE_DAY);
  $('plStages').innerHTML=STAGES.map(function(st,i){
   var cls=i<pl.stage?'done':(i===pl.stage?'now':'');
   var mark=i<pl.stage?'✓':(i===pl.stage?'▶':'·');

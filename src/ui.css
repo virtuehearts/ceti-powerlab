@@ -1,0 +1,98 @@
+/* CETI: PowerLab v1.1 — tabbed game UI, objective bar, Ren'Py VN, casual polish */
+.objective{display:flex;gap:12px;align-items:center;background:linear-gradient(180deg,#0d2a33,#0a2029);border:1px solid #2a5a68;border-radius:10px;padding:10px 12px;margin:10px 0 8px}
+.obj-mya{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #57d9c5;flex:none}
+.obj-body{flex:1;min-width:0}
+.obj-next{font-weight:700;color:#eafff8;font-size:15px}
+.obj-coach{color:#ffd479;font-size:12.5px;margin-top:3px;cursor:pointer}
+.obj-btn{background:#57d9c5;color:#06231f;border:0;border-radius:8px;padding:12px 18px;font-weight:800;font-size:15px;cursor:pointer;flex:none;min-height:48px}
+.obj-btn:active{transform:scale(.97)}
+.tabbar{display:flex;gap:6px;margin:4px 0 12px;flex-wrap:wrap}
+.tabbar button{position:relative;flex:1;min-width:96px;background:#0b222c;color:#9fd8cb;border:1px solid #2a5a68;border-radius:9px;padding:13px 6px;font-weight:800;letter-spacing:.08em;font-size:14px;cursor:pointer;min-height:50px}
+.tabbar button.on{background:#57d9c5;color:#06231f;border-color:#57d9c5}
+.tab-badge{position:absolute;top:7px;right:9px;width:10px;height:10px;border-radius:50%;background:#ffd479;display:none}
+.tab-badge.on{display:block;animation:tabPulse 1.2s infinite}
+@keyframes tabPulse{0%,100%{opacity:1}50%{opacity:.35}}
+.tab-screen{display:none}
+.tab-screen.on{display:grid;gap:14px}
+.tab-screen .panel{margin:0}
+/* Ren'Py-style VN */
+.vn-overlay{background:rgba(2,8,12,.72)}
+.vn-stage{width:min(980px,100%);height:min(92vh,720px);display:flex;flex-direction:column}
+.vn-stage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#endOverlay .vn-stage>img{position:static;height:min(36vh,330px)}
+.vn-shade{background:linear-gradient(180deg,rgba(3,12,16,.05) 40%,rgba(3,12,16,.88) 78%)}
+.vn-sprite{position:absolute;left:18px;bottom:118px;width:150px;height:190px;object-fit:cover;border-radius:12px;border:2px solid #57d9c5;box-shadow:0 10px 40px #000a;z-index:3}
+.vn-sprite.pop{animation:spritePop .35s ease}
+@keyframes spritePop{0%{transform:translateY(8px);opacity:.4}100%{transform:none;opacity:1}}
+.vn-box{margin-top:auto;position:relative;z-index:4;background:rgba(4,20,26,.92);border-top:2px solid #57d9c5;padding:26px 20px 14px 184px;min-height:150px}
+.vn-name{position:absolute;top:-14px;left:184px;background:#57d9c5;color:#06231f;font-weight:900;letter-spacing:.12em;padding:4px 14px;border-radius:6px;font-size:13px}
+.vn-name[data-who="THE BROKER"]{background:#ffd479}
+.vn-name[data-who="THE RECRUITER"]{background:#e8b4b4}
+.vn-text{font-size:18px;line-height:1.55;color:#f2fffb;min-height:56px;margin:0}
+.vn-choices{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:10px;width:min(560px,88%);z-index:5}
+.vn-choices:empty{display:none}
+.vn-choices button{background:rgba(4,24,30,.94);color:#eafff8;border:1px solid #57d9c5;border-radius:9px;padding:14px 16px;font-size:15.5px;font-weight:700;cursor:pointer;text-align:left;min-height:52px}
+.vn-choices button:hover{background:#57d9c5;color:#06231f}
+.vn-choices button:disabled{opacity:.55;cursor:default}
+.vn-choices button.chosen{border-color:#ffd479;color:#ffd479;opacity:1}
+.vn-choices input{background:#081a22;color:#eafff8;border:1px solid #57d9c5;border-radius:9px;padding:13px;font-size:16px}
+.vn-quick{display:flex;gap:8px;align-items:center;margin-top:10px}
+.vn-quick button{background:#0b2a33;color:#9fd8cb;border:1px solid #2a5a68;border-radius:6px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.vn-quick button.on{background:#ffd479;color:#2a1d04;border-color:#ffd479}
+.vn-hint{margin-left:auto;color:#7fb3a6;font-size:12px}
+.vn-backlog{position:absolute;inset:0;background:rgba(3,14,19,.97);z-index:6;padding:16px;display:flex;flex-direction:column}
+.vn-backlog.hide{display:none}
+.vn-backlog-head{display:flex;justify-content:space-between;align-items:center;color:#eafff8;margin-bottom:10px}
+.vn-backlog-head button{background:#57d9c5;border:0;border-radius:6px;padding:8px 14px;font-weight:800;cursor:pointer}
+.vn-backlog-list{overflow-y:auto;display:grid;gap:8px}
+.bl-line{display:flex;gap:10px;font-size:13.5px;color:#cfe9e1;background:#0a2029;border:1px solid #1d404d;border-radius:7px;padding:8px 10px}
+.bl-line b{color:#57d9c5;flex:none;min-width:74px}
+.bl-line.choice{border-color:#ffd479}.bl-line.choice b{color:#ffd479}
+/* story screen */
+.story-chapters{display:grid;gap:8px}
+.story-ch{display:flex;gap:10px;align-items:center;background:#0a2029;border:1px solid #1d404d;border-radius:8px;padding:10px 12px}
+.story-ch b{color:#eafff8}.story-ch span{color:#8fb8ad;font-size:12.5px;flex:1}
+.story-ch.locked{opacity:.55}
+.story-ch button{background:#57d9c5;color:#06231f;border:0;border-radius:7px;padding:9px 14px;font-weight:800;cursor:pointer;min-height:42px}
+.story-h{color:#9fd8cb;margin:14px 0 8px}
+.story-backlog{max-height:300px;overflow-y:auto;display:grid;gap:7px}
+/* casual polish: toasts, away modal, ending gallery, difficulty */
+.toasts{position:fixed;top:12px;right:12px;z-index:80;display:grid;gap:8px;max-width:min(340px,86vw)}
+.toast{background:rgba(5,24,30,.96);border:1px solid #57d9c5;color:#eafff8;border-radius:10px;padding:12px 14px;font-size:14px;box-shadow:0 12px 40px #000a;animation:toastIn .3s ease}
+.toast.gold{border-color:#ffd479}.toast.warn{border-color:#ff9e7a}
+@keyframes toastIn{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+.away-modal{position:fixed;inset:0;background:rgba(2,8,12,.8);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
+.away-card{background:#081e27;border:1px solid #57d9c5;border-radius:14px;padding:22px;width:min(480px,100%);color:#eafff8}
+.away-card h3{margin:0 0 8px}.away-card button{background:#57d9c5;color:#06231f;border:0;border-radius:8px;padding:12px 18px;font-weight:800;cursor:pointer;width:100%;margin-top:12px;min-height:48px}
+.ending-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+.ending-card{border:1px solid #2a5a68;border-radius:10px;overflow:hidden;background:#0a2029}
+.ending-card img{width:100%;height:110px;object-fit:cover;display:block}
+.ending-card .ec-body{padding:9px 11px}.ending-card b{font-size:13px;color:#eafff8}
+.ending-card span{display:block;font-size:11.5px;color:#8fb8ad;margin-top:2px}
+.ending-card.locked{opacity:.5}.ending-card.locked img{filter:grayscale(1) brightness(.5)}
+.diff-row{display:flex;gap:8px;margin:10px 0}
+.diff-row button{flex:1;background:#0b2a33;color:#9fd8cb;border:1px solid #2a5a68;border-radius:8px;padding:11px 6px;font-weight:800;cursor:pointer;min-height:46px}
+.diff-row button.on{background:#57d9c5;color:#06231f}
+.ai-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.ai-dot{width:10px;height:10px;border-radius:50%;background:#5a6b66;display:inline-block}
+.ai-dot.ready{background:#7fd069}.ai-dot.loading{background:#ffd479;animation:tabPulse 1s infinite}
+.ai-chat{display:grid;gap:8px;margin-top:10px}
+.ai-log{max-height:240px;overflow-y:auto;display:grid;gap:7px}
+.ai-msg{background:#0a2029;border:1px solid #1d404d;border-radius:8px;padding:9px 11px;font-size:14px;color:#eafff8}
+.ai-msg b{color:#57d9c5}.ai-msg.you{border-color:#2a5a68}.ai-msg.you b{color:#ffd479}
+.ai-row{display:flex;gap:8px}.ai-row input{flex:1;background:#081a22;color:#eafff8;border:1px solid #2a5a68;border-radius:8px;padding:12px;font-size:15px}
+.ai-row button{background:#57d9c5;color:#06231f;border:0;border-radius:8px;padding:0 18px;font-weight:800;cursor:pointer;min-height:46px}
+.boot{overflow-y:auto;padding:14px 0}
+.boot-inner{max-height:94vh;overflow-y:auto}
+@media(max-width:760px){
+ .boot{align-items:flex-start}
+ .boot .bootart{height:110px}
+ .boot-inner{padding:16px}
+ .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(4,18,23,.97);border-top:1px solid #2a5a68;margin:0;padding:6px;flex-wrap:nowrap}
+ .tabbar button{min-width:0;font-size:11px;padding:11px 2px;min-height:52px}
+ body{padding-bottom:72px}
+ .objective{flex-wrap:wrap}.obj-btn{width:100%}
+ .vn-sprite{width:96px;height:124px;left:10px;bottom:132px}
+ .vn-box{padding:24px 14px 12px 118px}.vn-name{left:118px}.vn-text{font-size:16px}
+ .vn-choices{top:34%}
+}

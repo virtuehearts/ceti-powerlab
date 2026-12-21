@@ -81,3 +81,21 @@
     </div>
   </div>
 </div>
+
+<section class="panel wide" id="storyPanel">
+  <div class="panel-head"><h2>Story · chapters</h2><span class="tag">REN'PY-STYLE · REPLAYABLE</span></div>
+  <div class="pad">
+    <div id="storyChapters" class="story-chapters"></div>
+    <h3 class="story-h">Talk to Mya · local AI</h3>
+    <div class="ai-status"><span class="ai-dot" id="aiDot"></span><span id="aiStatusText">Local AI off — rule custodian active</span>
+      <button id="aiLoadBtn" type="button" class="obj-btn" style="padding:8px 14px;min-height:40px;font-size:13px">Enable Local AI Mya (~0.5 GB, one-time)</button></div>
+    <div class="ai-chat">
+      <div class="ai-log" id="aiLog"><div class="ai-msg"><b>MYA</b> Ask me about the pipeline, skills, bills or the market. Enable my local model and I will run briefs and decisions myself — guardrails on, everything sealed.</div></div>
+      <div class="ai-row"><input id="aiInput" type="text" placeholder="Ask Mya…" maxlength="280" aria-label="Ask Mya"><button id="aiSend" type="button">Ask</button></div>
+    </div>
+    <h3 class="story-h">Ending gallery</h3>
+    <div class="ending-gallery" id="endingGallery"></div>
+    <h3 class="story-h">Backlog</h3>
+    <div id="storyBacklog" class="story-backlog"><span class="muted small">No scenes yet. Mya opens Chapter 1 when the run begins.</span></div>
+  </div>
+</section>
