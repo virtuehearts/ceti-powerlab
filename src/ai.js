@@ -23,15 +23,39 @@ function sfx(kind){ try{ actx=actx||new (window.AudioContext||window.webkitAudio
 function toast(text,cls){ var d=document.createElement('div'); d.className='toast '+(cls||'');
  d.textContent=text; toastHost.append(d); setTimeout(function(){d.remove()},5200); }
 window.__plCelebrate=function(kind,text){ toast((kind==='stage'?'⬢ ':'✦ ')+text, kind==='stage'?'gold':'');
+ floatText((kind==='stage'?'⬢ ':'✦ ')+text, kind==='stage'?'gold':'');
  sfx(kind==='stage'?'stage':'skill'); if(kind==='stage') window.__plBurst=Date.now();
  if(kind==='stage') aiInterstitial(text); };
 
+/* ---------- game feel: floating rewards, day banner, ambient pad ---------- */
+function floatText(text,cls){ var host=$('glLabels')||document.body;
+ var d=document.createElement('div'); d.className='float-text '+(cls||''); d.textContent=text;
+ d.style.left=(38+Math.random()*24)+'%'; d.style.top=(30+Math.random()*18)+'%';
+ host.append(d); setTimeout(function(){d.remove()},2400); }
+window.__plFloat=floatText;
+var dayBannerEl=null;
+window.__plDayBanner=function(day){ if(!dayBannerEl){ dayBannerEl=document.createElement('div'); dayBannerEl.className='day-banner'; document.body.append(dayBannerEl); }
+ var wt=['CLEAR −4°','OVERCAST −2°','SNOWSTORM −12°','BROKEN CLOUD −8°','CLEAR −6°','HEAVY SNOW −11°','CLEAR −5°'];
+ var s=PL.state; dayBannerEl.textContent='DAY '+day+' · TORONTO · '+(wt[s.weatherIndex%7]||'');
+ dayBannerEl.classList.remove('show'); void dayBannerEl.offsetWidth; dayBannerEl.classList.add('show');
+ setTimeout(function(){dayBannerEl.classList.remove('show')},2600); };
+var musicOn=false,musicNodes=[];
+function musicToggle(){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+ if(musicOn){ musicNodes.forEach(function(n){try{n.stop()}catch(e){}}); musicNodes=[]; musicOn=false; return false; }
+ var master=actx.createGain(); master.gain.value=0.035; master.connect(actx.destination); musicNodes.push(master);
+ [110,164.8,220,261.6].forEach(function(f,i){ var o=actx.createOscillator(); o.type='sine'; o.frequency.value=f;
+  var gn=actx.createGain(); gn.gain.value=0.5/(i+1);
+  var lfo=actx.createOscillator(); lfo.frequency.value=0.05+i*0.03; var lg=actx.createGain(); lg.gain.value=0.18;
+  lfo.connect(lg); lg.connect(gn.gain); o.connect(gn); gn.connect(master); o.start(); lfo.start(); musicNodes.push(o,lfo); });
+ musicOn=true; return true; }catch(e){ return false; } }
+window.__plMusicToggle=musicToggle;
+
 /* ---------- difficulty (casual-first) ---------- */
-var DIFFS={casual:{label:'Casual',frontierBar:80,deadline:50,billsMult:0.7,bonus:60},
- normal:{label:'Normal',frontierBar:85,deadline:45,billsMult:1,bonus:0},
- hardcore:{label:'Hardcore',frontierBar:88,deadline:40,billsMult:1.3,bonus:0}};
+var DIFFS={casual:{label:'Casual',frontierBar:75,deadline:60,billsMult:0.5,bonus:150,workMult:0.9,raidHeat:60,raidChance:0.35},
+ normal:{label:'Normal',frontierBar:82,deadline:50,billsMult:0.85,bonus:40,workMult:1,raidHeat:55,raidChance:0.4},
+ hardcore:{label:'Hardcore',frontierBar:88,deadline:40,billsMult:1.3,bonus:0,workMult:1,raidHeat:50,raidChance:0.45}};
 function applyDifficulty(key){ var pl=T.ensure(),d=DIFFS[key]||DIFFS.casual;
- pl.difficulty=key; pl.frontierBar=d.frontierBar; pl.deadline=d.deadline; pl.billsMult=d.billsMult;
+ pl.difficulty=key; pl.frontierBar=d.frontierBar; pl.deadline=d.deadline; pl.billsMult=d.billsMult; pl.workMult=d.workMult; pl.raidHeat=d.raidHeat; pl.raidChance=d.raidChance;
  try{localStorage.setItem('ceti-powerlab-difficulty',key)}catch(e){} }
 var bootBtn=$('bootBtn');
 if(bootBtn) bootBtn.addEventListener('click',function(){ var s=PL.state,pl=T.ensure();
@@ -97,7 +121,8 @@ var SYSTEM='You are Mya, the custodian AI of CETI: PowerLab, a Toronto home lab 
 var ai={status:'off',device:'',worker:null,seq:0,pending:{},busy:false,gens:0,stalls:0,streamCb:null};
 function aiSetStatus(st,note){ ai.status=st;
  var dot=$('aiDot'),txt=$('aiStatusText'); if(dot) dot.className='ai-dot '+(st==='ready'?'ready':st==='loading'?'loading':'');
- if(txt) txt.textContent=note||({off:'Local AI off — rule custodian active',loading:'Loading Qwen3.5-0.8B + custodian LoRA…',ready:'Local AI ready ('+ai.device+' · custodian LoRA) — Mya is model-led',fallback:'Model unavailable — rule custodian active'})[st]; }
+ if(txt) txt.textContent=note||({off:'Local AI off — rule custodian active',loading:'Loading Qwen3.5-0.8B + custodian LoRA…',ready:'Local AI ready ('+ai.device+' · custodian LoRA) — Mya is model-led',fallback:'Model unavailable — rule custodian active'})[st];
+ if(window.__plAiBtnLabel) __plAiBtnLabel(); }
 function aiSpawnWorker(){ var w=new Worker(URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'})),{type:'module'});
  w.onmessage=function(ev){ var m=ev.data;
   if(m.kind==='progress'){ aiSetStatus('loading', m.note||('Downloading local model… '+(m.pct!=null?m.pct+'%':''))); }
@@ -116,7 +141,7 @@ function aiRecycle(why){ if(ai.worker){ try{ai.worker.terminate()}catch(e){} }
  ai.worker=aiSpawnWorker(); aiSetStatus('loading','Restarting local model ('+why+')…');
  ai.worker.postMessage({kind:'load',base:AI_URLS.base,lora:AI_URLS.lora,esm:AI_URLS.esm,wasm:AI_URLS.wasm});
  setTimeout(function(){ if(ai.status==='loading'){ aiSetStatus('fallback','Model restart stalled — rule custodian active'); } },360000); }
-function aiLoad(){ if(ai.worker&&ai.status==='ready') return; if(!ai.worker) ai.worker=aiSpawnWorker();
+function aiLoad(){ if(ai.worker&&(ai.status==='loading'||ai.status==='ready')) return; if(!ai.worker) ai.worker=aiSpawnWorker();
  aiSetStatus('loading');
  ai.worker.postMessage({kind:'load',base:AI_URLS.base,lora:AI_URLS.lora,esm:AI_URLS.esm,wasm:AI_URLS.wasm});
  setTimeout(function(){ if(ai.status==='loading'){ ai.stalls++;
@@ -161,8 +186,9 @@ function aiAsk(prompt,maxTokens,onToken){ var stateText=prompt;
     if(t3&&!gateCheck(t3,stateText).length) return fixVocative(t3);
     PL.tty('[AI] grounding gate held — rule custodian answers instead.');
     return null; }); }); }); }
-function maybeAutoLoadAI(){ var on=false; try{on=localStorage.getItem('ceti-powerlab-ai')==='1'}catch(e){}
- if(on) setTimeout(aiLoad,1500); }
+function maybeAutoLoadAI(){ var off=false; try{off=localStorage.getItem('ceti-powerlab-ai')==='0'}catch(e){}
+ if(off){ aiSetStatus('off'); return; }
+ setTimeout(function(){ aiLoad(); aiSetStatus('loading','Local AI auto-loading in the background — Mya answers from rules until ready…'); },1200); }
 function stateBlock(){ var s=PL.state,pl=T.ensure();
  var st=pl.stage<12?T.STAGES[pl.stage]:null;
  var skills=Object.keys(pl.skills).filter(function(id){return pl.skills[id]>0}).map(function(id){return T.SKILLS? id:id;});
@@ -222,11 +248,18 @@ function aiInterstitial(text){ if(ai.status!=='ready') return;
 
 /* AI panel wiring (injected into STORY tab by build) */
 document.addEventListener('DOMContentLoaded',function(){});
-var loadBtn=$('aiLoadBtn'); if(loadBtn) loadBtn.onclick=function(){ aiLoad(); };
+var loadBtn=$('aiLoadBtn');
+function aiBtnLabel(){ if(!loadBtn) return; window.__plAiBtnLabel=aiBtnLabel;
+ loadBtn.textContent=(ai.status==='ready'||ai.status==='loading')?'Turn Local AI off':'Enable Local AI Mya (~0.5 GB, one-time)'; }
+if(loadBtn) loadBtn.onclick=function(){
+ if(ai.status==='ready'||ai.status==='loading'){ if(ai.worker){ try{ai.worker.terminate()}catch(e){} ai.worker=null; }
+  try{localStorage.setItem('ceti-powerlab-ai','0')}catch(e){}
+  aiSetStatus('off'); aiBtnLabel(); PL.tty('[AI] Local model off — rule custodian active.'); }
+ else { try{localStorage.setItem('ceti-powerlab-ai','1')}catch(e){} aiLoad(); aiBtnLabel(); } };
 var sendBtn=$('aiSend'); if(sendBtn) sendBtn.onclick=chatAsk;
 var inp=$('aiInput'); if(inp) inp.addEventListener('keydown',function(e){ if(e.key==='Enter') chatAsk(); });
-aiSetStatus('off'); renderGallery();
+aiSetStatus('off','Local AI auto-loads when the run starts — rule custodian answers meanwhile'); aiBtnLabel(); renderGallery();
 setInterval(renderGallery,4000);
 window.__plRenderGallery=renderGallery;
-window.__PL_AI__={load:aiLoad,ask:aiAsk,status:function(){return ai.status},snapshot:snapshot,ruleAnswer:ruleAnswer,applyDifficulty:applyDifficulty,stateBlock:stateBlock,gateCheck:gateCheck,gens:function(){return ai.gens}};
+window.__PL_AI__={load:aiLoad,ask:aiAsk,status:function(){return ai.status},snapshot:snapshot,ruleAnswer:ruleAnswer,applyDifficulty:applyDifficulty,stateBlock:stateBlock,gateCheck:gateCheck,gens:function(){return ai.gens},busy:function(){return ai.busy}};
 })();

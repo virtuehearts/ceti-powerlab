@@ -96,3 +96,39 @@
  .vn-box{padding:24px 14px 12px 118px}.vn-name{left:118px}.vn-text{font-size:16px}
  .vn-choices{top:34%}
 }
+
+/* ---------- v1.3: WebGL lab, skill tree, game feel ---------- */
+.gl-wrap{position:relative;border-radius:10px;overflow:hidden;background:#04141b}
+.gl-wrap canvas{display:block;width:100%}
+#worldGL{aspect-ratio:100/52}
+.gl-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.42) 100%)}
+#glLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.gl-label{position:absolute;transform:translate(-50%,-50%);font:600 10px ui-monospace,monospace;color:#dff7ef;background:rgba(4,18,22,.78);border:1px solid #4ea99c;border-radius:4px;padding:2px 6px;white-space:nowrap}
+.gl-offline{position:absolute;top:10px;left:50%;transform:translateX(-50%);font:700 13px ui-monospace,monospace;color:#ff8a8a;background:rgba(40,6,6,.8);border:1px solid #7a3a3a;border-radius:6px;padding:5px 12px;pointer-events:none}
+.float-text{position:absolute;font:700 14px ui-monospace,monospace;color:#9ff0dc;text-shadow:0 0 8px rgba(87,217,197,.8);pointer-events:none;animation:floatUp 2.4s ease-out forwards;z-index:5}
+.float-text.gold{color:#ffe27a;text-shadow:0 0 10px rgba(255,212,121,.9)}
+@keyframes floatUp{0%{opacity:0;transform:translateY(8px)}12%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
+.day-banner{position:fixed;top:18%;left:50%;transform:translate(-50%,-50%) scale(.96);font:800 clamp(18px,4vw,30px) ui-monospace,monospace;letter-spacing:2px;color:#dff7ef;background:rgba(4,20,26,.82);border:1px solid #57d9c5;border-radius:10px;padding:12px 26px;opacity:0;pointer-events:none;z-index:60;transition:opacity .35s,transform .35s}
+.day-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.tab-screen.on{animation:tabIn .28s ease-out}
+@keyframes tabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.skill-tree{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.tree-branch{display:flex;flex-direction:column;align-items:stretch}
+.tree-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tree-total{font:600 10px ui-monospace,monospace;color:#8fd0c0}
+.tree-link{width:3px;height:16px;margin:0 auto;background:#1d4a55;border-radius:2px}
+.tree-link.lit{background:#57d9c5;box-shadow:0 0 6px rgba(87,217,197,.7)}
+.tree-node{border:1px solid #1d4a55;border-radius:10px;padding:9px 10px;background:rgba(8,28,36,.65);display:flex;flex-direction:column;gap:4px}
+.tree-node.grown{border-color:#57d9c5;box-shadow:0 0 10px rgba(87,217,197,.18)}
+.tree-node.training{border-color:#ffd479;box-shadow:0 0 12px rgba(255,212,121,.3)}
+.tree-node.locked{opacity:.62}
+.tree-node b{font-size:13px;color:#dff7ef}
+.tree-node small{color:#9fc4ba;font-size:11px;line-height:1.35}
+.tree-node .lv{font:600 10px ui-monospace,monospace;color:#8fd0c0}
+.tree-node .lv.max{color:#ffe27a}
+.tree-node button{align-self:flex-start}
+.tree-node button.locked{background:#12303d;color:#8fd0c0;border:1px dashed #2a6a7a}
+.pips{display:flex;gap:3px}
+.pip{width:16px;height:6px;border-radius:3px;background:#12303d;display:inline-block}
+.pip.on{background:#57d9c5;box-shadow:0 0 5px rgba(87,217,197,.8)}
+.pip.queued{background:#ffd479}

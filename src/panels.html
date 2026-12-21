@@ -75,6 +75,7 @@
       <p id="endText"></p>
       <div id="endStats" class="end-stats"></div>
       <div class="vn-choices">
+        <button id="endEpilogue">Read the epilogue</button>
         <button id="endSandbox">Keep running the lab (sandbox)</button>
         <button id="endNew">New campaign</button>
       </div>
@@ -87,8 +88,9 @@
   <div class="pad">
     <div id="storyChapters" class="story-chapters"></div>
     <h3 class="story-h">Talk to Mya · local AI</h3>
-    <div class="ai-status"><span class="ai-dot" id="aiDot"></span><span id="aiStatusText">Local AI off — rule custodian active</span>
-      <button id="aiLoadBtn" type="button" class="obj-btn" style="padding:8px 14px;min-height:40px;font-size:13px">Enable Local AI Mya (~0.5 GB, one-time)</button></div>
+    <div class="ai-status"><span class="ai-dot" id="aiDot"></span><span id="aiStatusText">Local AI auto-loads when the run starts — rule custodian answers meanwhile</span>
+      <button id="aiLoadBtn" type="button" class="obj-btn" style="padding:8px 14px;min-height:40px;font-size:13px">Enable Local AI Mya (~0.5 GB, one-time)</button>
+      <button id="musicBtn" type="button" class="obj-btn" style="padding:8px 14px;min-height:40px;font-size:13px">Ambient music: off</button></div>
     <div class="ai-chat">
       <div class="ai-log" id="aiLog"><div class="ai-msg"><b>MYA</b> Ask me about the pipeline, skills, bills or the market. Enable my local model and I will run briefs and decisions myself — guardrails on, everything sealed.</div></div>
       <div class="ai-row"><input id="aiInput" type="text" placeholder="Ask Mya…" maxlength="280" aria-label="Ask Mya"><button id="aiSend" type="button">Ask</button></div>

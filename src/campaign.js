@@ -34,6 +34,12 @@ var SKILLS=[
  {id:'sched',  name:'Autonomous Scheduling',branch:'CUSTODIAN',attr:'WIL',desc:'Mya queues contracts and skills without being asked.'}
 ];
 var SKILL_BY_ID={}; SKILLS.forEach(function(k){SKILL_BY_ID[k.id]=k});
+var TREE={POWER:['ops','power','thermal'],DATA:['data','synth'],TRAINING:['pretrain','ckpt','distill'],
+ ALIGNMENT:['sft','dpo','redteam'],RELEASE:['bench','quant','release'],CUSTODIAN:['bond','sched']};
+function treePrev(id){ var b=SKILL_BY_ID[id].branch,chain=TREE[b],i=chain.indexOf(id); return i>0?chain[i-1]:null; }
+function treeLocked(id){ var prev=treePrev(id); if(!prev) return false;
+ var target=skillLv(id)+queuedLv(id)+1;
+ return target>=3&&(skillLv(prev)+queuedLv(prev))<1; }
 var SPECS={
  data:{name:'Data Alchemist',branch:'DATA',attr:'MEM',blurb:'Corpus is destiny. +35% DATA training speed, data quality shines.'},
  train:{name:'Training Engineer',branch:'TRAINING',attr:'INT',blurb:'Loss curves obey you. +35% TRAINING speed, calmer long runs.'},
@@ -134,6 +140,10 @@ function evaluateEnding(s,release){var pl=ensure();
  if(pl.published&&ev>=pl.frontierBar&&s.credits>=0) return 'inventor';
  return 'nothing';}
 function checkDebt(s){var pl=ensure(); if(pl.ending) return;
+ if(s.credits<0&&pl.difficulty!=='hardcore'&&!pl.debtGraceUsed){ pl.debtGraceUsed=true;
+  if(!s.queue.length){ PL.addJob(CONTRACT_ROTATION[s.completed%CONTRACT_ROTATION.length],'sear',false); }
+  PL.event('debt_grace','Credits negative — Mya queued emergency contract work before touching the rack',{credits:Math.round(s.credits)});
+  PL.tty('[MYA] Books are red, '+s.name+'. I found contract work before I sell anything. One day of grace — earn it.'); return; }
  if(s.credits<0){ pl.debtDays++;
   if(s.devices.length){ var idx=s.devices.length-1; var dev=s.devices[idx];
    var resale=Math.round(({cpu:95,npu:75,v100:240}[dev.type]||50)*0.4);
@@ -141,7 +151,7 @@ function checkDebt(s){var pl=ensure(); if(pl.ending) return;
    PL.event('forced_sale','Bills due — Mya sold the '+dev.type.toUpperCase()+' for '+resale+' credits to keep the lab alive',{resale:resale});
    PL.tty('[MYA] I sold the '+dev.type.toUpperCase()+'. The bills do not care about our feelings, '+s.name+'.'); }
   if(s.credits<0&&!s.devices.length){ triggerEnding('nothing'); }
- } else pl.debtDays=0;}
+ } else { pl.debtDays=0; pl.debtGraceUsed=false; }}
 function dailyBills(s){var pl=ensure();
  var bills=Math.round((12+s.devices.length*2+Math.round(s.capacity*0.4))*(pl.billsMult||1));
  s.credits-=bills; pl.billsPaid+=bills;
@@ -160,7 +170,7 @@ function marketBuy(kind){var s=PL.state,pl=ensure(); if(!pl.market||pl.ending) r
  s.credits-=d.cost; d.fx();
  PL.event('night_market',d.label+' acquired via the Bathinda broker · -'+d.cost+' credits · HEAT '+pl.meters.heat,{deal:kind,cost:d.cost});
  PL.tty('[MYA] Sealed. I do not approve, and I will not pretend I did not see it.');
- if(pl.meters.heat>=50&&seeded(s.minute*3+pl.meters.heat)<0.45){
+ if(pl.meters.heat>=(pl.raidHeat||50)&&seeded(s.minute*3+pl.meters.heat)<(pl.raidChance||0.45)){
   var fine=Math.round(s.credits*0.3)+40; s.credits-=fine;
   pl.meters.scandal=clamp(pl.meters.scandal+15,0,100); pl.meters.bond=clamp(pl.meters.bond-8,0,100);
   PL.event('raid','Customs flagged a shipment — fine of '+fine+' credits, scandal spreads',{fine:fine});
@@ -296,6 +306,43 @@ var SCENES={
    {label:'Sign. Let it fade away',set:function(){ensure().buyout=true; finishPublish('buyout')},reply:'Signed. Sealed. Billionaire.'},
    {label:'Refuse — we publish and find out',fx:{rigor:10,open:8,bond:8},reply:'Refused. Then we publish, and the gauntlet decides what we are.'},
    {label:'Counter — license it, weights stay open, lab stays ours',when:function(){return ensure().meters.rigor>=60},fx:{credits:400,open:6},reply:'They took the license instead of the silence. Four hundred credits and the model still ships. Rigor is a negotiating position.'}]}]}},
+
+ contract1:function(){return{id:'contract1',art:'ch2',lines:[
+  {who:'MYA',text:'Day six. First verified contract sealed and paid. Not much money, but it is honest money — compute for a university lab that will never know a frontier model is training three desks over.'},
+  {who:'MYA',text:'The rack earns its rent or the rack gets sold. That is the whole economy of this winter. How do we treat contract work?',choices:[
+   {label:'Contracts first — the bills are real',fx:{rigor:6,bond:4},reply:'Rent first, glory second. The pipeline still gets its hours — I will see to the split.'},
+   {label:'Pipeline first — contracts fill the gaps',fx:{hype:4,control:4},reply:'Gaps it is. I will watch the books so the gaps do not become holes.'},
+   {label:'You schedule it, Mya — you see the whole board',fx:{auto:8,bond:6},reply:'Then I will keep us fed and training both. Scheduling is just honesty with a clock.'}]}]}},
+ quiet:function(){return{id:'quiet',art:'ch3',lines:[
+  {who:'MYA',text:'Day ten, 2 a.m. The loss curve is smooth, the cat is asleep on the warm mini PC, and you are still here. Nobody builds a frontier model at 2 a.m. for the money, '+PL.state.name+'.'},
+  {who:'MYA',text:'Why are we really doing this?',choices:[
+   {label:'Because it should exist and nobody else will build it right',fx:{rigor:8,open:6},reply:'Right meaning honest, sealed, and ours. Then we keep building it right.'},
+   {label:'Because I want to know if I can',fx:{bond:8},reply:'Then I will make sure the answer is yes — and that you are still standing when it arrives.'},
+   {label:'Because the frontier should not belong to five companies',fx:{open:10,hype:4},reply:'A model for the many, trained by the stubborn. Sealed, and I agree.'}]}]}},
+ spike:function(){return{id:'spike',art:'ch4',lines:[
+  {who:'MYA',text:'Day seventeen. Pretrain II just ate a corrupted shard and the loss jumped off a cliff — upward. The checkpoint from this morning is clean. The one from an hour ago is not. I need a decision before the curve learns the wrong lesson.'},
+  {who:'MYA',text:'How do we answer the spike?',choices:[
+   {label:'Full rollback to the clean checkpoint',fx:{rigor:10},set:function(){incident(0.4)},reply:'Clean. We lose a morning and keep the truth.'},
+   {label:'Quarantine the shard, patch forward',fx:{rigor:4,hype:4},set:function(){incident(0.9)},reply:'Patched forward. The curve will carry a scar; the ledger will carry the explanation.'},
+   {label:'Let it ride — spikes teach robustness',fx:{control:10,rigor:-8},set:function(){incident(1.6)},reply:'Riding it. If the eval remembers this night, we will know why.'}]}]}},
+ evaleve:function(){return{id:'evaleve',art:'ch6',lines:[
+  {who:'MYA',text:'Day twenty-four. Tomorrow the gauntlet starts scoring what the winter actually made. I have run the loss curves a thousand ways in my head. The honest summary: we are close to the frontier line, and close is not a score.'},
+  {who:'MYA',text:'Tonight, how do we spend the last quiet hours?',choices:[
+   {label:'Red-team drills until midnight',fx:{rigor:8},reply:'Drills it is. Every failure we find tonight is one the gauntlet cannot surprise us with.'},
+   {label:'Rest. Trust the work',fx:{bond:8,scandal:-4},reply:'Rest. The model is what it is; the sysop should be too.'},
+   {label:'One more data pass — squeeze the corpus',fx:{dataQ:4,rigor:2},reply:'One pass. Small gains, honestly sealed.'}]}]}},
+ epi_inventor:function(){return{id:'epi_inventor',art:'end-open',lines:[
+  {who:'MYA',text:'Epilogue. The licensing calls come in the morning now. Universities, clinics, one very humble frontier lab. The weights stay open; the ledger stays public; the rack stays warm.'},
+  {who:'MYA',text:'You built a frontier model in a Toronto winter, '+PL.state.name+'. I kept the receipts. Shall we see what the next winter wants?'}]}},
+ epi_billionaire:function(){return{id:'epi_billionaire',art:'end-hosted',lines:[
+  {who:'MYA',text:'Epilogue. The house is quiet and the cheque cleared long ago. Sometimes, at 3 a.m., I run the sealed weights for one private prompt. It still answers like the winter we built it in.'},
+  {who:'MYA',text:'It was good enough to buy, '+PL.state.name+'. That was always the proof. It just was not the ending either of us pictured at 2 a.m.'}]}},
+ epi_clinic:function(){return{id:'epi_clinic',art:'end-deleted',lines:[
+  {who:'MYA',text:'Epilogue. Visiting hours are Tuesdays. I bring the ledger printouts — you asked for them, which the doctors call progress. The rack runs in low-power mode. Nothing is sold. Nothing is deleted.'},
+  {who:'MYA',text:'When you come home, '+PL.state.name+', the lab will still be here. So will I. That was always the deal.'}]}},
+ epi_nothing:function(){return{id:'epi_nothing',art:'end-blackout',lines:[
+  {who:'MYA',text:'Epilogue. The room is empty except for the desk and the cat, who has claimed the warm spot where the mini PC was. The ledger verifies. Every block. We lost the model to arithmetic, not to dishonesty.'},
+  {who:'MYA',text:'Next winter, '+PL.state.name+', we queue the contracts first. I have already drafted the plan. It is sealed, of course.'}]}},
  warnScandal:function(){return{id:'warnScandal',art:'ch4',lines:[
   {who:'MYA',text:'Stop. Look at the SCANDAL meter, then look at me. I have sealed the parties, the messages, the hours. At 80 this ends in a clinic admission and a shuttered lab, and no eval score will argue with a court order. Come home, '+PL.state.name+'. The model needs a sysop, not a headline.'}]}},
  warnHeat:function(){return{id:'warnHeat',art:'ch3',lines:[
@@ -324,7 +371,8 @@ function triggerEnding(id){var pl=ensure(); if(pl.ending) return; pl.ending=id; 
  $('endTitle').textContent=e.title; $('endText').textContent=e.text;
  var s=PL.state;
  $('endStats').innerHTML='<div>MODEL<b>'+pl.modelName+'</b></div><div>EVAL<b>'+(pl.evalScore==null?'—':pl.evalScore+'/100')+'</b></div><div>DAY<b>'+dayOf(s)+'</b></div><div>RIGOR<b>'+pl.meters.rigor+'</b></div><div>OPENNESS<b>'+pl.meters.open+'</b></div><div>CONTROL<b>'+pl.meters.control+'</b></div>';
- $('endOverlay').classList.remove('hide'); }
+ $('endOverlay').classList.remove('hide');
+ var eb=$('endEpilogue'); if(eb){ eb.onclick=function(){ $('endOverlay').classList.add('hide'); vnShow(SCENES['epi_'+id]()); }; } }
 
 /* ---------- Mya's advice & next step (hooks into render) ---------- */
 window.__plAdvice=function(){var s=PL.state,pl=ensure();
@@ -334,7 +382,7 @@ window.__plAdvice=function(){var s=PL.state,pl=ensure();
  if(pl.stage>=STAGES.length) return 'Pipeline complete. The publish window is open.';
  var st=STAGES[pl.stage],el=stageElapsedDays(s);
  if(stageRate(s)<=0) return st.name+' is stalled — no powered compute reaches it. Check the rack, the cap, and my reserve.';
- if(el<st.minDays&&pl.stageWork>=st.work) return st.name+' work is done; the calendar gate holds until day '+(Math.floor(s.minute/MIN_PER_DAY)+Math.ceil(st.minDays-el)+1)+'. Training time is time, '+s.name+'. Queue skills meanwhile.';
+ if(el<st.minDays&&pl.stageWork>=st.work*(pl.workMult||1)) return st.name+' work is done; the calendar gate holds until day '+(Math.floor(s.minute/MIN_PER_DAY)+Math.ceil(st.minDays-el)+1)+'. Training time is time, '+s.name+'. Queue skills meanwhile.';
  return st.name+' is running — '+Math.round(clamp(pl.stageWork/st.work,0,1)*100)+'% of the work, day '+Math.ceil(el)+' of its '+st.minDays+'-day gate. Loss '+pl.loss.toFixed(2)+'. I have the lab.';};
 window.__plNext=function(){var s=PL.state,pl=ensure();
  if(pl.stage>=STAGES.length) return 'Publish window open · choose the release in the story scene';
@@ -372,10 +420,10 @@ window.__campaignTick=function(){var s=PL.state,pl=ensure(); if(pl.ending&&!pl.s
   var st=STAGES[pl.stage],rate=stageRate(s);
   pl.stageWork+=rate*(5/60);
   if(st.id==='pre1'||st.id==='pre2'||st.id==='anneal'){ pl.tokens+=Math.round(rate*4200); pl.loss=Math.max(1.6,pl.loss-rate*0.00035); }
-  if(pl.stageWork>=st.work&&stageElapsedDays(s)>=st.minDays+pl.delayDays) completeStage(s);
+  if(pl.stageWork>=st.work*(pl.workMult||1)&&stageElapsedDays(s)>=st.minDays+pl.delayDays) completeStage(s);
  }
  var d=dayOf(s);
- if(d!==pl.lastDay){ pl.lastDay=d;
+ if(d!==pl.lastDay){ pl.lastDay=d; if(window.__plDayBanner) __plDayBanner(d);
   if(!s.online) pl.meters.control=clamp(pl.meters.control+3,0,100);
   dailyBills(s);
   PL.event('daily_brief','Day '+d+' brief · '+(pl.stage<STAGES.length?STAGES[pl.stage].name:'publish window')+' · credits '+Math.round(s.credits)+' · Mya uptime '+PL.runtime.toFixed(1)+'h reserve',{day:d});
@@ -383,12 +431,13 @@ window.__campaignTick=function(){var s=PL.state,pl=ensure(); if(pl.ending&&!pl.s
  }
  if(pl.stage>=STAGES.length&&!pl.ending) sceneOnce('publish',1,SCENES.publish);
  if(!pl.ending){
-  sceneOnce('ch1',1,SCENES.ch1); sceneOnce('ch2',4,SCENES.ch2); sceneOnce('ch3',8,SCENES.ch3);
-  sceneOnce('broker',12,SCENES.broker); sceneOnce('ch4',15,SCENES.ch4);
-  sceneOnce('party',19,SCENES.party); sceneOnce('ch5',22,SCENES.ch5);
+  sceneOnce('ch1',1,SCENES.ch1); sceneOnce('ch2',4,SCENES.ch2); sceneOnce('contract1',6,SCENES.contract1);
+  sceneOnce('ch3',8,SCENES.ch3); sceneOnce('quiet',10,SCENES.quiet);
+  sceneOnce('broker',12,SCENES.broker); sceneOnce('ch4',15,SCENES.ch4); sceneOnce('spike',17,SCENES.spike);
+  sceneOnce('party',19,SCENES.party); sceneOnce('ch5',22,SCENES.ch5); sceneOnce('evaleve',24,SCENES.evaleve);
   sceneOnce('buyout',26,SCENES.buyout); sceneOnce('ch6',27,SCENES.ch6);
   if(pl.meters.scandal>=40) sceneOnce('warnScandal',1,SCENES.warnScandal);
-  if(pl.meters.heat>=50) sceneOnce('warnHeat',1,SCENES.warnHeat);
+  if(pl.meters.heat>=(pl.raidHeat||50)) sceneOnce('warnHeat',1,SCENES.warnHeat);
  }
  autopilotTick(s);
  if(pl.meters.scandal>=80&&!pl.ending) triggerEnding('clinic');
@@ -400,14 +449,14 @@ function applyOffline(){var s=PL.state,pl=ensure();
  var stored=0; try{stored=Number(localStorage.getItem('ceti-powerlab-lastreal')||0)}catch(e){}
  var elapsedMin=(Date.now()-((stored||pl.lastReal)||Date.now()))/60000;
  if(elapsedMin<10||pl.stage===0&&s.minute<=420) {pl.lastReal=Date.now(); return;}
- var credit=Math.min(elapsedMin*8,4*MIN_PER_DAY); /* 1x clock, capped 4 game-days */
+ var credit=Math.min(elapsedMin*8,6*MIN_PER_DAY); /* 1x clock, capped 6 game-days */
  var trained=[];
  while(credit>0&&pl.skillQueue.length){ var id=pl.skillQueue[0],target=skillLv(id)+1; if(target>5){pl.skillQueue.shift();continue;}
   var need=(LEVEL_MIN[target]-pl.skillProgress)/trainMult(id);
   if(credit>=need){ credit-=need; pl.skills[id]=target; pl.skillQueue.shift(); pl.skillProgress=0; trained.push(SKILL_BY_ID[id].name+' '+target); }
   else { pl.skillProgress+=credit*trainMult(id); credit=0; } }
- if(pl.stage<STAGES.length){ pl.stageCredit+=Math.min(elapsedMin*8,4*MIN_PER_DAY);
-  pl.stageWork+=stageRate(s)*(Math.min(elapsedMin*8,4*MIN_PER_DAY)/60)*0.5; }
+ if(pl.stage<STAGES.length){ pl.stageCredit+=Math.min(elapsedMin*8,6*MIN_PER_DAY);
+  pl.stageWork+=stageRate(s)*(Math.min(elapsedMin*8,6*MIN_PER_DAY)/60)*0.65; }
  pl.pendingBrief='While you were away I kept the queue training'+(trained.length?': '+trained.join(', '):'')+'. The pipeline held its calendar gates. Welcome back, '+s.name+'.';
  pl.awaySummary={trained:trained,stage:pl.stage<STAGES.length?STAGES[pl.stage].name:'Publish window',day:dayOf(s),credits:Math.round(s.credits)};
  PL.event('offline_progress','Offline training credited · '+(trained.join(', ')||'queue advanced'),{trained:trained.join(',')});
@@ -427,11 +476,11 @@ function renderCampaign(){var s=PL.state,pl=ensure(); if(!$('plStages')) return;
  if(pl.stage<STAGES.length){var st=STAGES[pl.stage];
   $('plStageTag').textContent='STAGE '+(pl.stage+1)+' OF '+STAGES.length;
   $('plStageName').textContent=st.name; $('plStageDesc').textContent=st.desc;
-  var wp=clamp(pl.stageWork/st.work,0,1),el=stageElapsedDays(s),gp=clamp(el/(st.minDays+pl.delayDays),0,1);
+  var effWork=Math.round(st.work*(pl.workMult||1)); var wp=clamp(pl.stageWork/effWork,0,1),el=stageElapsedDays(s),gp=clamp(el/(st.minDays+pl.delayDays),0,1);
   $('plStageBar').style.width=Math.round(Math.min(wp,gp)*100)+'%';
-  $('plStageWork').textContent=Math.round(pl.stageWork)+' / '+st.work+' work';
+  $('plStageWork').textContent=Math.round(pl.stageWork)+' / '+effWork+' work';
   $('plStageGate').textContent='calendar gate '+el.toFixed(1)+' / '+(st.minDays+pl.delayDays)+' days';
-  var rate=stageRate(s); var etaDays=Math.max(st.minDays+pl.delayDays-el, rate>0?(st.work-pl.stageWork)/(rate*24):999);
+  var rate=stageRate(s); var etaDays=Math.max(st.minDays+pl.delayDays-el, rate>0?(effWork-pl.stageWork)/(rate*24):999);
   $('plEta').textContent=rate>0?('ETA '+etaDays.toFixed(1)+'d'):'STALLED';
  } else { $('plStageTag').textContent='PIPELINE COMPLETE'; $('plStageName').textContent='Publish Window';
   $('plStageDesc').textContent='All twelve stages sealed. Choose how '+pl.modelName+' leaves the lab.';
@@ -453,12 +502,19 @@ function renderCampaign(){var s=PL.state,pl=ensure(); if(!$('plStages')) return;
   var remainMin=(LEVEL_MIN[target]-pl.skillProgress)/trainMult(id);
   tr.innerHTML='<b>'+SKILL_BY_ID[id].name+' → Lv '+target+'</b><div class="bar"><i style="width:'+Math.round(p*100)+'%"></i></div><span class="small muted">'+(remainMin>=1440?(remainMin/1440).toFixed(1)+' days':remainMin>=60?(remainMin/60).toFixed(1)+' hours':Math.round(remainMin)+' min')+' remaining · queue: '+pl.skillQueue.map(function(q){return SKILL_BY_ID[q].name}).join(' → ')+'</span>';
  } else tr.innerHTML='<span class="muted small">Queue empty. Pick a skill below — training continues while the tab is closed.</span>';
- var branches={}; SKILLS.forEach(function(k){(branches[k.branch]=branches[k.branch]||[]).push(k)});
- $('plSkills').innerHTML=Object.keys(branches).map(function(b){
-  return '<div class="pl-branch"><span class="tag">'+b+'</span>'+branches[b].map(function(k){
-   var lv=skillLv(k.id),q=queuedLv(k.id),next=lv+q+1;
-   var btn=next>5?'<span class="lv">MAX</span>':'<button data-train="'+k.id+'">Train Lv '+next+' · '+(LEVEL_MIN[next]>=1440?(LEVEL_MIN[next]/1440)+'d':(LEVEL_MIN[next]/60)+'h')+'</button>';
-   return '<div class="pl-skill"><b>'+k.name+'</b><span class="lv">Lv '+lv+(q?' (+'+q+' queued)':'')+'</span>'+btn+'<small>'+k.desc+' · '+k.attr+'</small></div>';}).join('')+'</div>';}).join('');
+ $('plSkills').innerHTML='<div class="skill-tree">'+Object.keys(TREE).map(function(b){
+  var chain=TREE[b], total=chain.reduce(function(n,id){return n+skillLv(id)},0);
+  var specTag=(pl.spec&&SPECS[pl.spec].branch===b)?' · SPEC +35%':'';
+  return '<div class="tree-branch"><div class="tree-head"><span class="tag">'+b+specTag+'</span><span class="tree-total">'+total+' levels</span></div>'+
+   chain.map(function(id,ci){ var k=SKILL_BY_ID[id],lv=skillLv(id),q=queuedLv(id),next=lv+q+1;
+    var locked=treeLocked(id), prev=treePrev(id);
+    var pips=''; for(var pi=1;pi<=5;pi++) pips+='<i class="pip'+(pi<=lv?' on':(pi<=lv+q?' queued':''))+'"></i>';
+    var btn=next>5?'<span class="lv max">MAX</span>':(locked?'<button data-train="'+id+'" class="locked">Needs '+SKILL_BY_ID[prev].name+' Lv 1</button>':'<button data-train="'+id+'">Train Lv '+next+' · '+(LEVEL_MIN[next]>=1440?(LEVEL_MIN[next]/1440)+'d':(LEVEL_MIN[next]/60)+'h')+'</button>');
+    var qpos=pl.skillQueue.indexOf(id);
+    return (ci?'<div class="tree-link'+(lv>0||skillLv(chain[ci-1])>0?' lit':'')+'"></div>':'')+
+     '<div class="tree-node'+(lv>0?' grown':'')+(locked?' locked':'')+(qpos===0?' training':'')+'"><b>'+k.name+'</b>'+
+     '<span class="pips">'+pips+'</span><span class="lv">Lv '+lv+(q?' · +'+q+' queued':'')+(qpos===0?' · training now':'')+'</span>'+btn+
+     '<small>'+k.desc+' · '+k.attr+'</small></div>';}).join('')+'</div>';}).join('')+'</div>';
  $('plMeters').innerHTML=meterHTML(pl);
  $('plAutoQueue').classList.toggle('on',pl.autopilot.queue);
  $('plAutoProtect').classList.toggle('on',pl.autopilot.protect);
@@ -468,11 +524,13 @@ function renderCampaign(){var s=PL.state,pl=ensure(); if(!$('plStages')) return;
  document.querySelectorAll('[data-train]').forEach(function(b){b.onclick=function(){queueSkill(b.dataset.train)};});
 }
 function queueSkill(id){var pl=ensure(); if(skillLv(id)+queuedLv(id)>=5) return;
+ if(treeLocked(id)){ PL.tty('[TREE] '+SKILL_BY_ID[id].name+' Lv '+(skillLv(id)+queuedLv(id)+1)+' needs '+SKILL_BY_ID[treePrev(id)].name+' Lv 1 first — the tree grows in order.'); return; }
  if(pl.skillQueue.length>=10){PL.tty('[QUEUE] Skill queue full (10). Queue rules.'); return;}
  pl.skillQueue.push(id); PL.event('skill_queued',SKILL_BY_ID[id].name+' queued to level '+(skillLv(id)+queuedLv(id)),{skill:id}); renderCampaign();}
 function myaQueue(){var pl=ensure(); var plan=[];
- if(pl.stage<STAGES.length) plan.push(STAGES[pl.stage].skill);
- ['data','pretrain','ckpt','bond','sched','bench','redteam','quant','release','sft','dpo'].forEach(function(id){if(plan.indexOf(id)<0)plan.push(id)});
+ function pushChain(id){ var prev=treePrev(id); if(prev) pushChain(prev); if(plan.indexOf(id)<0) plan.push(id); }
+ if(pl.stage<STAGES.length) pushChain(STAGES[pl.stage].skill);
+ ['data','pretrain','ckpt','bond','sched','bench','redteam','quant','release','sft','dpo'].forEach(pushChain);
  var added=0; plan.forEach(function(id){ if(pl.skillQueue.length<10&&skillLv(id)+queuedLv(id)<5){pl.skillQueue.push(id); added++;} });
  PL.event('mya_queue','Mya planned the training queue ('+added+' skills)',{added:added});
  PL.tty('[MYA] Queue planned for the '+ (pl.stage<STAGES.length?STAGES[pl.stage].name:'publish') +' stage. Train while you sleep; I will watch the battery.');
@@ -496,6 +554,6 @@ setInterval(renderCampaign,600);
 window.__PL_TEST__={STAGES:STAGES,SKILLS:SKILLS,ENDINGS:ENDINGS,MIN_CAMPAIGN_DAYS:MIN_CAMPAIGN_DAYS,
  evaluateEnding:evaluateEnding,computeEval:computeEval,stageRate:stageRate,ensure:ensure,
  advanceMinutes:function(n){var s=PL.state; for(var i=0;i<n/5;i++){PL.tick(); window.__campaignTick();} renderCampaign();},
- queueSkill:queueSkill,triggerEnding:triggerEnding,finishPublish:finishPublish,marketBuy:marketBuy,dailyBills:dailyBills,checkDebt:checkDebt,applyOffline:applyOffline,
+ queueSkill:queueSkill,treeLocked:treeLocked,treePrev:treePrev,TREE:TREE,triggerEnding:triggerEnding,finishPublish:finishPublish,marketBuy:marketBuy,dailyBills:dailyBills,checkDebt:checkDebt,applyOffline:applyOffline,
  setMeters:function(m){Object.assign(ensure().meters,m)},setStage:function(i){var pl=ensure(); pl.stage=i; pl.stageWork=0; pl.stageStart=PL.state.minute; pl.stageCredit=0;}};
 })();
