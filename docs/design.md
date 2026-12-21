@@ -12,7 +12,7 @@ the direction, the ledger seals what actually happened.*
    decomposition or direct inference, always ending in an independent
    verification stage) earn fictional credits for surplus hardware:
    mini PCs, edge NPUs, a V100-class GPU, more solar, more battery.
-3. **Skills train EVE-style.** 16 skills in 6 branches, levels I–V,
+3. **Skills train on a long queue.** 16 skills in 6 branches, levels I–V,
    exponential training times (2h → 5d), a 10-deep queue, attribute
    multipliers (INT/MEM/PER/WIL/CHA), and offline training — close the
    tab, Mya keeps the queue warm (capped at 4 game-days per absence).
