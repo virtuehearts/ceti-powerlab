@@ -23,6 +23,11 @@ your model to simply fade away — the ledger remembers what you chose.
 Six chapters. Four endings. A millionaire inventor, a billionaire
 silence, a clinic admission, or an empty room and a verified ledger.
 
+**v1.1.0 — Playable:** tabbed game screens with a guided objective
+bar, a real 3D lab you can orbit, a Ren'Py-style story player with
+backlog and chapter replay, difficulty select, an ending gallery —
+and Mya run by a local AI model in your browser.
+
 - Play it live: https://ceti.darknet.ca/powerlab/
 - Part of the CETI project: https://ceti.darknet.ca/ · https://labs.darknet.ca/
 - Sibling chambers: [plantlab](https://github.com/virtuehearts/ceti-homelab)
@@ -48,6 +53,14 @@ external requests). Python 3.8+, standard library only.
 
 ## How it plays
 
+Six screens, one tap apart: **LAB** (the 3D room: rack, battery,
+solar, the training core glowing with your pipeline rate), **SKILLS**
+(the character sheet: attributes, specialization, training queue),
+**PIPELINE**, **MARKET**, **STORY** (chapters, replay, backlog, the
+ending gallery — and Talk to Mya), **LEDGER**. Mya's objective bar
+always names your next move with a one-tap action. New players get a
+three-step coach; Casual difficulty is the default.
+
 - **Power is survival.** Solar, a UPS bank, winter weather and a grid
   tariff feed the rack. Mya's 42 W node is Priority 0 — research runs
   only on energy above her protected reserve. Lose her for 48
@@ -68,6 +81,13 @@ external requests). Python 3.8+, standard library only.
   protects her reserve and plans your training. Her visual-novel
   chapters open on Days 1/4/8/12/15/19/22/26/27: the Bathinda broker,
   the loss spike, the launch party, the fade-away buyout.
+- **Mya is run by a local AI.** Enable Local AI in the STORY tab and
+  Qwen3.5-0.8B loads in your browser (WebGPU, WASM fallback; ~0.5 GB
+  one-time download, cached). She writes daily briefs, answers chat
+  from live game state, and proposes autopilot actions — every action
+  passes deterministic guardrails first, and a rule custodian keeps
+  the game fully playable with no model at all. A custodian LoRA
+  distilled for this game is training on Kaggle.
 - **The Night Market.** Grey data, leaked eval sets, unlicensed
   compute: risky, rewarding, and sealed into the ledger. HEAT rises
   with every deal; at 50+ the raids roll dice.
@@ -85,11 +105,14 @@ external requests). Python 3.8+, standard library only.
 
 ## Proof of work
 
-Verified by `tests/playtest.py` driving the real page in Chromium
-(desktop + phone widths):
+Verified by `tests/playtest.py` (28/28) driving the real page in
+Chromium (desktop + phone widths):
 
 - Full campaign playthrough to an ending, publish no earlier than
   Day 31, ledger verifies at the end
+- v1.1: six tab screens re-home all 13 panels; 3D scene renders and
+  animates; Ren'Py backlog/replay/gallery verified; Mya chat answers
+  from real state via the rule fallback; phone bottom tab bar
 - Calendar-floor proof: with infinite stage work, Stage 1 still
   cannot complete before its 3-day gate; gates sum to 33 days
 - All four endings reachable through the game's own evaluator,

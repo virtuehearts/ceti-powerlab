@@ -39,7 +39,7 @@ sub("<h1>CETI <b>PowerLab</b></h1><div>DARKNET.CA LABS / HOMELAB SURVIVAL</div>"
     "<h1>CETI: <b>PowerLab</b></h1><div>DARKNET.CA LABS / FRONTIER 8B · 30-DAY CAMPAIGN</div>")
 
 # --- CSS ---
-css = (ROOT / "src/campaign.css").read_text()
+css = (ROOT / "src/campaign.css").read_text() + "\n" + (ROOT / "src/ui.css").read_text()
 sub("</style></head>", css + "\n</style></head>")
 
 # --- campaign panels before the main grid ---
@@ -60,6 +60,8 @@ sub('<label for="callsign">Your operator callsign</label><input id="callsign" ty
     '<label for="callsign">Your character name</label><input id="callsign" type="text" value="Jero" maxlength="12" autocomplete="off">')
 sub('<button class="prime" id="bootBtn">ENTER SURVIVAL MODE</button>',
     '<button class="prime" id="bootBtn">BEGIN THE 30-DAY RUN</button>')
+sub('<button class="prime" id="bootBtn">BEGIN THE 30-DAY RUN</button>',
+    '<div class="diff-row" role="group" aria-label="Difficulty"><button type="button" data-diff="casual">Casual</button><button type="button" data-diff="normal">Normal</button><button type="button" data-diff="hardcore">Hardcore</button></div><button class="prime" id="bootBtn">BEGIN THE 30-DAY RUN</button>')
 sub("s.name=($('callsign').value.trim().replace(/[^a-zA-Z0-9_-]/g,'').slice(0,12)||'SYSOP').toUpperCase();",
     "s.name=($('callsign').value.trim().replace(/[^a-zA-Z0-9_-]/g,'').slice(0,12));if(s.name.length<2)s.name='Jero';")
 sub("setText('bootBtn','RESUME SURVIVAL MODE');$('bootLog').textContent+='\\n[RESTORE] Previous survival campaign found.'",
@@ -87,6 +89,8 @@ sub("setText('myaLine',advice());setText('nextStep',inspectTexts[selected]());",
     "setText('myaLine',(window.__plAdvice&&__plAdvice())||advice());setText('nextStep',(window.__plNext&&__plNext())||inspectTexts[selected]());")
 
 # --- frame loop hook: campaign tick ---
+sub("if(t-drawAt>45){drawAt=t;worldFrame(t)}",
+    "if(t-drawAt>45){drawAt=t;if(window.__pl3d)__pl3d(t);else worldFrame(t)}")
 sub("while(acc>=625&&count++<8){acc-=625;tick()}",
     "while(acc>=625&&count++<8){acc-=625;tick();if(window.__campaignTick)__campaignTick();}")
 
@@ -99,12 +103,14 @@ old_footer = re.search(r'<div class="footer">.*?</div>', html, re.S)
 if not old_footer:
     sys.exit("footer not found")
 new_footer = """<div class="familybar"><span class="tag">CETI FAMILY</span><a href="https://labs.darknet.ca/">Labs</a><a href="https://ceti.darknet.ca/plantlab/">plantlab</a><a href="https://ceti.darknet.ca/jero-terminal/">Jero Terminal</a><a href="https://ceti.darknet.ca/storyblocks/">StoryBlocks</a><a href="https://ceti.darknet.ca/ceti-node/">ceti-node</a><a href="https://ceti.darknet.ca/">CETI home</a><a href="https://github.com/virtuehearts/HiveMind">HiveMind</a><a href="https://ceti.darknet.ca/mya04/">Mya04</a><a href="https://github.com/virtuehearts/ceti-powerlab">GitHub</a><a href="https://ceti.darknet.ca/donate">Support CETI</a></div>
-<div class="footer">Darknet.ca Labs · CETI: PowerLab v1.0 · A simulated frontier-training campaign: no real model is trained, no real benchmark runs, and all credits, watts and work rates are game parameters. Chapter artwork from the darknet.ca gallery (The Long Terminal). Your identity.dat and signed ledger are real regula_core artifacts and verify across CETI chambers. Game credits are fictional; the Support link is the real CETI donation page. Identity backups contain a private key; keep them offline.</div>"""
+<div class="footer">Darknet.ca Labs · CETI: PowerLab v1.1.0 · A simulated frontier-training campaign: no real model is trained, no real benchmark runs, and all credits, watts and work rates are game parameters. Chapter artwork from the darknet.ca gallery (The Long Terminal). Your identity.dat and signed ledger are real regula_core artifacts and verify across CETI chambers. Game credits are fictional; the Support link is the real CETI donation page. Identity backups contain a private key; keep them offline.</div>"""
 html = html[:old_footer.start()] + new_footer + html[old_footer.end():]
 
 # --- campaign script ---
 campaign = (ROOT / "src/campaign.js").read_text()
-sub("</body></html>", art_js + "\n<script>\n" + campaign + "\n</script>\n</body></html>")
+ui_js = (ROOT / "src/ui.js").read_text()
+ai_js = (ROOT / "src/ai.js").read_text()
+sub("</body></html>", art_js + "\n<script>\n" + campaign + "\n</script>\n<script>\n" + ui_js + "\n</script>\n<script>\n" + ai_js + "\n</script>\n</body></html>")
 
 OUT.write_text(html)
 print(f"built {OUT} : {orig_len} -> {len(html)} bytes")
@@ -112,6 +118,6 @@ print(f"art frames embedded: {len(art)}")
 # sanity: balanced script tags
 print("script open/close:", html.count("<script"), html.count("</script>"))
 assert html.count("<script") == html.count("</script>"), "script tag imbalance"
-for needle in ["__campaignTick", "MIN_CAMPAIGN_DAYS", "MILLIONAIRE INVENTOR", "THE CLINIC", "SOLD FOR PARTS", "Night Market", "Skill training queue", "BEGIN THE 30-DAY RUN", "value=\"Jero\""]:
+for needle in ["__campaignTick", "MIN_CAMPAIGN_DAYS", "MILLIONAIRE INVENTOR", "THE CLINIC", "SOLD FOR PARTS", "Night Market", "Skill training queue", "BEGIN THE 30-DAY RUN", "value=\"Jero\"", "__pl3d", "tabbar", "Qwen3.5-0.8B-ONNX-OPT", "data-diff"]:
     assert needle in html, needle
 print("sanity OK")

@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.1.0 — "Playable" (2026-12-20)
+
+- Tabbed game screens like Jero Terminal: LAB / SKILLS / PIPELINE /
+  MARKET / STORY / LEDGER, with a bottom tab bar on phones
+- Guided objective bar: Mya always shows the next move with a one-tap
+  action, plus a 3-step coach for new players
+- Real 3D lab scene (software renderer, no libraries): orbitable
+  camera, Toronto window with snow and CN Tower, live rack/battery/
+  solar state, training-core hologram that glows with pipeline rate
+- Ren'Py-style story player: full-screen chapter art, Mya sprite,
+  namebox dialogue, centered choice menus, backlog, Auto, Skip,
+  chapter replay with your recorded choices highlighted
+- Local AI Mya: Qwen3.5-0.8B runs in your browser (WebGPU, WASM
+  fallback) writing daily briefs, answering chat from live game
+  state, and proposing autopilot actions behind deterministic
+  guardrails; rule custodian fallback keeps the game fully playable
+  offline. A custodian LoRA distillation is training on Kaggle
+- Casual-first polish: difficulty select (Casual default), toasts +
+  synth SFX, stage-complete celebrations, while-you-were-away
+  summary, ending gallery that collects all four endings across runs
+- Playtest 28/28 in Chromium (desktop + phone)
+
 ## v1.0.0 — "Frontier or Bust" (2026-12-20)
 
 CETI: PowerLab becomes a story-driven 30-day campaign, grafted onto the
