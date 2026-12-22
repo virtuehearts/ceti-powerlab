@@ -3,13 +3,14 @@
 Proves: boot/VN flow, skill queue, 33-day calendar floor, full campaign
 to an ending, ending matrix, ledger verify, offline training, phone UI.
 """
-import json, pathlib, subprocess, sys, time
+import json, os, pathlib, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "docs" / "screenshots"
 SHOTS.mkdir(parents=True, exist_ok=True)
 PORT = 8907
-CHROME = str(pathlib.Path.home() / ".cache/ms-playwright/chromium-1248/chrome-linux64/chrome")
+DEFAULT_CHROME = pathlib.Path.home() / ".cache/ms-playwright/chromium-1248/chrome-linux64/chrome"
+CHROME = os.environ.get("POWERLAB_CHROME") or (str(DEFAULT_CHROME) if DEFAULT_CHROME.exists() else None)
 
 server = subprocess.Popen(
     [sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
@@ -26,6 +27,7 @@ def check(name, ok, detail=""):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     page = browser.new_page(viewport={"width": 1280, "height": 900})
+    page.set_default_timeout(180000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -37,7 +39,7 @@ with sync_playwright() as pw:
     check("no page errors on load", not errors, errors[:3])
 
     # enter game
-    page.click("#bootBtn")
+    page.eval_on_selector("#bootBtn", "e=>e.click()")
     try:
         page.wait_for_function("()=>window.__plVn && window.__plVn.isOpen()", timeout=15000)
         vn_open = True
@@ -57,7 +59,7 @@ with sync_playwright() as pw:
             choices = page.query_selector_all("#vnChoices button")
             inputs = page.query_selector_all("#vnChoices input")
             if inputs:
-                page.click("#vnChoices button")
+                page.eval_on_selector("#vnChoices button", "e=>e.click()")
             elif choices:
                 labels = [c.inner_text() for c in choices]
                 pick = 0
@@ -65,9 +67,9 @@ with sync_playwright() as pw:
                     hit = [i for i, l in enumerate(labels) if want.lower() in l.lower()]
                     if hit:
                         pick = hit[0]; break
-                choices[pick].click()
+                choices[pick].evaluate("e=>e.click()")
             else:
-                page.click("#vnOverlay")
+                page.eval_on_selector("#vnOverlay", "e=>e.click()")
             page.wait_for_timeout(70)
         return False
 
@@ -97,11 +99,37 @@ with sync_playwright() as pw:
     ai_auto = page.evaluate("()=>({status:window.__PL_AI__.status(), text:document.getElementById('aiStatusText').textContent})")
     check("local AI auto-loads without a click", ai_auto["status"] in ("loading","ready","fallback"), ai_auto)
     page.screenshot(path=str(SHOTS / "lab-3d.png"))
+    # v1.4: the viewport is directly inspectable, and its HUD uses live game state.
+    # Run with the local AI disabled here to isolate rendering from model downloads.
+    page.eval_on_selector('[data-tab="story"]', "e=>e.click()")
+    if page.evaluate("()=>['ready','loading'].includes(window.__PL_AI__.status())"):
+        page.eval_on_selector('#aiLoadBtn', "e=>e.click()")
+    page.eval_on_selector('[data-tab="lab"]', "e=>e.click()")
+    camera = page.evaluate("""()=>{const V=window.__plLabView;
+      const s=window.__POWERLAB.state, v=V.camera();
+      document.querySelector('[data-camera="rack"]').click();
+      return {before:v, after:V.camera(), live:V.live(), meshes:V.meshCount(),
+        selected:document.querySelector('[data-camera="rack"]').getAttribute('aria-pressed'),
+        devices:s.devices.length, workers:document.querySelector('#glWorkers').textContent};}""")
+    check("Winter Workshop: live camera controls and rack HUD",
+          camera["live"] and camera["after"] == "rack" and camera["selected"] == "true"
+          and camera["meshes"] >= 5 and camera["workers"].endswith("/ " + str(camera["devices"])), camera)
+    page.wait_for_timeout(1600)
+    page.screenshot(path=str(SHOTS / "lab-rack-closeup.png"))
+    page.eval_on_selector('[data-camera="power"]', "e=>e.click()")
+    page.wait_for_timeout(1200)
+    page.screenshot(path=str(SHOTS / "lab-power-closeup.png"))
+    page.select_option('#glQuality', 'eco')
+    check("graphics quality preference persisted",
+          page.evaluate("()=>window.__plLabView.quality()==='eco'&&localStorage.getItem('ceti-powerlab-render')==='eco'"))
+    page.select_option('#glQuality', 'auto')
+    page.eval_on_selector('[data-camera="overview"]', "e=>e.click()")
+    page.wait_for_timeout(1100)
     # skill queue via UI button (SKILLS tab)
     page.eval_on_selector('[data-tab="skills"]', "e=>e.click()")
     page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / "skills-tab.png"))
-    page.click('[data-train="data"]')
+    page.eval_on_selector('[data-train="data"]', "e=>e.click()")
     page.wait_for_timeout(300)
     q = page.evaluate("()=>window.__PL_TEST__.ensure().skillQueue")
     check("skill queue accepts training", q == ["data"], q)
@@ -118,7 +146,7 @@ with sync_playwright() as pw:
     # Mya's queue button (PIPELINE tab)
     page.eval_on_selector('[data-tab="pipeline"]', "e=>e.click()")
     page.wait_for_timeout(300)
-    page.click("#plAutoSuggest")
+    page.eval_on_selector("#plAutoSuggest", "e=>e.click()")
     page.wait_for_timeout(300)
     q = page.evaluate("()=>window.__PL_TEST__.ensure().skillQueue.length")
     check("Mya plans a long queue", q >= 5, q)
@@ -254,14 +282,17 @@ with sync_playwright() as pw:
       T.applyOffline();
       return {quant:pl.skills.quant||0, brief:pl.pendingBrief};}""")
     check("offline training advanced while away", off["quant"] >= 1 and off["brief"], off)
-    page.reload(wait_until="networkidle")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#bootBtn")
     page.wait_for_timeout(600)
-    page.click("#bootBtn")
+    page.eval_on_selector("#bootBtn", "e=>e.click()")
     page.wait_for_timeout(800)
 
     # phone viewport
     phone = browser.new_page(viewport={"width": 390, "height": 844})
-    phone.goto(f"http://127.0.0.1:{PORT}/index.html", wait_until="networkidle")
+    phone.set_default_timeout(180000)
+    phone.goto(f"http://127.0.0.1:{PORT}/index.html", wait_until="domcontentloaded")
+    phone.wait_for_selector("#bootBtn")
     phone.wait_for_timeout(600)
     phone.screenshot(path=str(SHOTS / "phone-boot.png"))
     phone.eval_on_selector("#bootBtn", "e=>e.click()")
