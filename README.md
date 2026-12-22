@@ -11,6 +11,14 @@ train an 8-billion-parameter model that beats the frontier — from a
 rack in your apartment, on solar and a battery bank, with the rent due
 every single day.
 
+**v1.4.0 "Winter Workshop"** — the lab becomes a cinematic
+workshop: a ten-bay rack that mirrors your real workers, camera
+presets for lab / rack / power / Mya, a live HUD, and Auto / Eco /
+High graphics that adapt to your device. Same campaign, same Mya,
+same signed ledger. Details in
+[docs/winter-workshop.md](docs/winter-workshop.md).
+
+
 You are Jero. Mya runs the lab with you: she guards her own power
 reserve before she lets your training run eat, queues the contracts
 that pay the bills, plans your skill queue, and seals every decision

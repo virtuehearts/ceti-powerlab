@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.4.0 — "Winter Workshop" (2026-12-21)
+
+- Cinematic lab: detailed native-WebGL workshop with cached
+  material meshes, layered Toronto skyline and weather, a ten-bay
+  rack whose lights and fans mirror the real worker state, a Mya
+  workstation, UPS reserve marker, outage lighting, and a
+  stage-driven core hologram. Camera presets for lab, rack, power
+  and Mya; drag orbit, +/- zoom, keyboard controls, interactive
+  equipment labels and a state-based HUD
+- Graphics preferences Auto / Eco / High (persisted), bounded
+  resolution, reduced-motion support, and automatic context-loss
+  fallback to the 2D renderer. Perf governance from the release
+  playtest: the lab never renders behind the boot overlay,
+  software-GL devices get eco pacing (256 draws, capped pixels),
+  and Auto resolution now adapts on measured frame cadence
+- Monitor readouts now report simulation state (rate, research
+  power, rack temperature, loss) instead of placeholder figures;
+  fixed the v1.3 stage-burst clock mix
+- Simulation rules, autopilot, skill queue, local AI, soundtrack
+  and signed ledger unchanged from v1.3.0
+- Proof: renderer smoke test, Chromium playtest 33/33 (camera and
+  graphics checks, rack/power close-ups, phone pass), AI playtest
+  green. See docs/winter-workshop.md
+
 ## v1.3.0 — "Video Game" (2026-12-21)
 
 - Real WebGL lab: lit 3D room with a day/night Toronto window
