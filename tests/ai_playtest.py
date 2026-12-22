@@ -42,9 +42,10 @@ with sync_playwright() as pw:
         executable_path=CHROME, args=["--no-sandbox"], viewport={"width": 1280, "height": 900})
     browser = ctx
     page = ctx.new_page()
+    page.set_default_timeout(180000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)[:200]))
-    page.goto(f"http://127.0.0.1:{PORT}/index.html", wait_until="networkidle")
+    page.goto(f"http://127.0.0.1:{PORT}/index.html", wait_until="domcontentloaded")
     page.wait_for_timeout(600)
     page.eval_on_selector("#bootBtn", "e=>e.click()")
     page.wait_for_timeout(1000)
@@ -71,7 +72,8 @@ with sync_playwright() as pw:
         esm:'http://127.0.0.1:%d/tests/ai-local/wllama-index.js',
         wasm:'http://127.0.0.1:%d/tests/ai-local/wllama.wasm'}));
     }""" % (PORT, PORT, PORT, PORT))
-    page.reload(wait_until="networkidle")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#bootBtn")
     page.wait_for_timeout(600)
     page.eval_on_selector("#bootBtn", "e=>e.click()")
     page.wait_for_timeout(800)
